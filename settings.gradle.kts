@@ -6,4 +6,12 @@ dependencyResolutionManagement {
     repositories { google(); mavenCentral() }
 }
 rootProject.name = "RSLAPP"
-include(":app", ":core:designsystem", ":feature:home", ":feature:settings", ":feature:updates")
+include(
+    ":app",
+    ":core:designsystem",
+    ":core:module-api",
+    ":core:module-runtime",
+    ":feature:home",
+    ":feature:settings",
+    ":feature:updates"
+)

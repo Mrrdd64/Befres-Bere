@@ -20,6 +20,8 @@ android {
 }
 dependencies {
     implementation(project(":core:designsystem"))
+    implementation(project(":core:module-api"))
+    implementation(project(":core:module-runtime"))
     implementation(project(":feature:home"))
     implementation(project(":feature:settings"))
     implementation(project(":feature:updates"))

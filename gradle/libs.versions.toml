@@ -6,6 +6,7 @@ compose-material3 = "1.4.0"
 activity-compose = "1.13.0"
 
 [libraries]
+androidx-compose-runtime = { module = "androidx.compose.runtime:runtime", version.ref = "compose-ui" }
 androidx-compose-ui = { module = "androidx.compose.ui:ui", version.ref = "compose-ui" }
 androidx-compose-ui-tooling-preview = { module = "androidx.compose.ui:ui-tooling-preview", version.ref = "compose-ui" }
 androidx-compose-ui-tooling = { module = "androidx.compose.ui:ui-tooling", version.ref = "compose-ui" }
