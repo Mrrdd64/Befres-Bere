@@ -7,6 +7,8 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardType
 import com.rslapp.core.aiapi.*
 import kotlinx.coroutines.launch
 import java.util.UUID
@@ -71,6 +73,8 @@ private fun AiProvidersScreen(
         }
         Text("پروتکل API را متناسب با سرویس انتخاب کن. مدل‌ها در صورت پشتیبانی از API کشف، به‌صورت خودکار خوانده می‌شوند.",
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text("نکته امنیتی: کلیدها روی دستگاه رمزنگاری می‌شوند، اما برای حساب‌های اصلی از کلید محدود با سقف مصرف و دسترسی مدل استفاده کن. برای استقرار سازمانی، پراکسی امن سمت سرور بهتر است.",
+            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.tertiary)
         feedback?.let { Text(it, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodySmall) }
 
         if (providers.isEmpty()) {
@@ -241,6 +245,7 @@ private fun ModelDialog(initial: AiModel?, onDismiss: () -> Unit, onSave: (AiMod
     var modelId by remember(initial) { mutableStateOf(initial?.modelId.orEmpty()) }
     var supportsVision by remember(initial) { mutableStateOf(initial?.supportsVision ?: false) }
     var supportsTools by remember(initial) { mutableStateOf(initial?.supportsTools ?: false) }
+    var contextWindow by remember(initial) { mutableStateOf(initial?.contextWindow?.toString().orEmpty()) }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(if (initial == null) "افزودن مدل سفارشی" else "ویرایش مدل") },
@@ -248,6 +253,9 @@ private fun ModelDialog(initial: AiModel?, onDismiss: () -> Unit, onSave: (AiMod
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(name, { name = it }, label = { Text("نام نمایشی مدل") }, singleLine = true)
                 OutlinedTextField(modelId, { modelId = it }, label = { Text("شناسه دقیق مدل در API") }, singleLine = true)
+                OutlinedTextField(contextWindow, { contextWindow = it.filter(Char::isDigit) },
+                    label = { Text("پنجره متنی (تعداد توکن، اختیاری)") }, singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
                 Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                     Checkbox(checked = supportsVision, onCheckedChange = { supportsVision = it })
                     Text("مدل از تصویر پشتیبانی می‌کند")
@@ -261,7 +269,7 @@ private fun ModelDialog(initial: AiModel?, onDismiss: () -> Unit, onSave: (AiMod
         confirmButton = {
             TextButton(enabled = name.isNotBlank() && modelId.isNotBlank(), onClick = {
                 onSave(AiModel(initial?.id ?: UUID.randomUUID().toString(), name.trim(), modelId.trim(),
-                    supportsVision, supportsTools, initial?.contextWindow))
+                    supportsVision, supportsTools, contextWindow.toIntOrNull()))
             }) { Text("ذخیره مدل") }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("انصراف") } }

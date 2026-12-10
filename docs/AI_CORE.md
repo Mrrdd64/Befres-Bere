@@ -29,9 +29,13 @@ Model discovery is protocol-specific. If a provider does not expose the relevant
 
 Image support still depends on the selected model and provider. The model's vision/tools flags are user-editable metadata; they are not yet verified by a provider capability endpoint. The tools flag does not mean function/tool execution is implemented.
 
+## Chat history
+
+The chat screen restores one encrypted local transcript across app restarts. It stores the latest 100 messages using AES-GCM with a separate Android Keystore key. Text extracted from attachments is retained; raw image/binary attachment bytes are deliberately not persisted. A clear-history control deletes the local transcript. This is a single persistent conversation, not yet a multi-thread conversation manager.
+
 ## Security
 
-Provider profiles and API keys are encrypted together using AES-GCM with an Android Keystore key. This protects local-at-rest storage, but client-side credentials cannot be fully hidden from a device owner or a compromised device. High-value shared credentials should ultimately use a server-side proxy with authentication, quotas and audit controls.
+Provider profiles and API keys are encrypted together using AES-GCM with an Android Keystore key. The chat transcript uses a separate Keystore key. This protects local-at-rest storage, but client-side credentials cannot be fully hidden from a device owner or a compromised device. APIEx's own documentation explicitly advises against embedding its key in client-side code; use a dedicated restricted key with model allow-list and spend limits for testing, and a server-side proxy with authentication, quotas and audit controls for production.
 
 ## Current limitations and next milestones
 
