@@ -6,10 +6,12 @@ RSLAPP is a reusable modular Android foundation for creating independent product
 - Kotlin, Jetpack Compose and Material 3.
 - Modular Gradle project and feature-module contract.
 - Home, Settings, Update Center and optional AI Chat.
-- Provider-neutral AI API, OpenAI-compatible model discovery and image/text/PDF inputs.
+- Multi-protocol AI Core: OpenAI-compatible Chat Completions, Anthropic Messages and Google Gemini generateContent.
+- Provider presets (including APIEx Cloud), automatic model discovery where supported, custom models and editable capability/context metadata.
+- Image, text and PDF attachments, plus an encrypted local chat transcript.
 - Persistent in-app feature activation manager with dependency validation.
 - Product-specific application ID and branded adaptive launcher icon.
-- Android Keystore-backed encryption for locally stored AI API keys.
+- Android Keystore-backed encryption for AI API keys and local chat history.
 - GitHub Actions Android build and test workflow.
 
 ## Modules
