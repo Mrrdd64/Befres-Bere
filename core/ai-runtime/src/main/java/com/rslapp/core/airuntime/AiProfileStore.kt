@@ -5,6 +5,7 @@ import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.Base64
 import com.rslapp.core.aiapi.AiModel
+import com.rslapp.core.aiapi.AiProtocol
 import com.rslapp.core.aiapi.AiProvider
 import org.json.JSONArray
 import org.json.JSONObject
@@ -14,7 +15,7 @@ import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 
-/** Stores the complete provider/model registry as one AES-GCM encrypted payload. */
+/** Stores provider registry and credentials as one AES-GCM encrypted payload. */
 class AiProfileStore(context: Context) {
     private val prefs = context.applicationContext.getSharedPreferences("rslapp_ai_profiles", Context.MODE_PRIVATE)
 
@@ -24,9 +25,12 @@ class AiProfileStore(context: Context) {
             array.put(JSONObject().apply {
                 put("id", provider.id); put("name", provider.name); put("baseUrl", provider.baseUrl)
                 put("apiKey", provider.apiKey); put("selectedModelId", provider.selectedModelId ?: JSONObject.NULL)
+                put("protocol", provider.protocol.name)
                 put("models", JSONArray().apply {
                     provider.models.forEach { model ->
-                        put(JSONObject().put("id", model.id).put("name", model.name).put("modelId", model.modelId))
+                        put(JSONObject().put("id", model.id).put("name", model.name).put("modelId", model.modelId)
+                            .put("supportsVision", model.supportsVision).put("supportsTools", model.supportsTools)
+                            .put("contextWindow", model.contextWindow ?: JSONObject.NULL))
                     }
                 })
             })
@@ -50,11 +54,17 @@ class AiProfileStore(context: Context) {
                 val modelsJson = item.optJSONArray("models") ?: JSONArray()
                 val models = (0 until modelsJson.length()).map { j ->
                     val model = modelsJson.getJSONObject(j)
-                    AiModel(model.getString("id"), model.getString("name"), model.getString("modelId"))
+                    AiModel(
+                        model.getString("id"), model.getString("name"), model.getString("modelId"),
+                        model.optBoolean("supportsVision", false), model.optBoolean("supportsTools", false),
+                        model.optInt("contextWindow", 0).takeIf { it > 0 }
+                    )
                 }
+                val protocol = runCatching { AiProtocol.valueOf(item.optString("protocol")) }
+                    .getOrDefault(AiProtocol.OPENAI_CHAT_COMPLETIONS)
                 AiProvider(item.getString("id"), item.getString("name"), item.getString("baseUrl"),
                     item.optString("apiKey"), models,
-                    item.optString("selectedModelId").takeIf { it.isNotBlank() && it != "null" })
+                    item.optString("selectedModelId").takeIf { it.isNotBlank() && it != "null" }, protocol)
             }
         }.getOrDefault(emptyList())
     }

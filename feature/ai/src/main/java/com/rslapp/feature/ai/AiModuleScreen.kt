@@ -69,7 +69,7 @@ private fun AiProvidersScreen(
             Text("Providerها", style = MaterialTheme.typography.titleLarge)
             Button(onClick = { addingProvider = true; editingProvider = null }) { Text("افزودن") }
         }
-        Text("برای سرویس‌های سازگار با OpenAI، آدرس API و کلید را وارد کن؛ فهرست مدل‌ها از خود سرویس خوانده می‌شود.",
+        Text("پروتکل API را متناسب با سرویس انتخاب کن. مدل‌ها در صورت پشتیبانی از API کشف، به‌صورت خودکار خوانده می‌شوند.",
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         feedback?.let { Text(it, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodySmall) }
 
@@ -83,6 +83,7 @@ private fun AiProvidersScreen(
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                                 Column(Modifier.weight(1f)) {
                                     Text(provider.name, style = MaterialTheme.typography.titleMedium)
+                                    Text(provider.protocol.name.replace("_", " "), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
                                     Text(provider.baseUrl, style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 }
@@ -170,14 +171,52 @@ private fun ProviderDialog(initial: AiProvider?, onDismiss: () -> Unit, onSave: 
     var name by remember(initial) { mutableStateOf(initial?.name.orEmpty()) }
     var url by remember(initial) { mutableStateOf(initial?.baseUrl.orEmpty()) }
     var key by remember(initial) { mutableStateOf(initial?.apiKey.orEmpty()) }
+    var protocol by remember(initial) { mutableStateOf(initial?.protocol ?: AiProtocol.OPENAI_CHAT_COMPLETIONS) }
+    var protocolMenu by remember { mutableStateOf(false) }
+    var presetMenu by remember { mutableStateOf(false) }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(if (initial == null) "افزودن Provider" else "ویرایش Provider") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Box {
+                    OutlinedButton(onClick = { presetMenu = true }, modifier = Modifier.fillMaxWidth()) { Text("انتخاب سرویس آماده") }
+                    DropdownMenu(expanded = presetMenu, onDismissRequest = { presetMenu = false }) {
+                        listOf(
+                            Triple("OpenAI", "https://api.openai.com/v1", AiProtocol.OPENAI_CHAT_COMPLETIONS),
+                            Triple("OpenRouter", "https://openrouter.ai/api/v1", AiProtocol.OPENAI_CHAT_COMPLETIONS),
+                            Triple("DeepSeek", "https://api.deepseek.com", AiProtocol.OPENAI_CHAT_COMPLETIONS),
+                            Triple("Groq", "https://api.groq.com/openai/v1", AiProtocol.OPENAI_CHAT_COMPLETIONS),
+                            Triple("Together AI", "https://api.together.xyz/v1", AiProtocol.OPENAI_CHAT_COMPLETIONS),
+                            Triple("Anthropic", "https://api.anthropic.com/v1", AiProtocol.ANTHROPIC_MESSAGES),
+                            Triple("Google Gemini", "https://generativelanguage.googleapis.com/v1beta", AiProtocol.GEMINI_GENERATE_CONTENT)
+                        ).forEach { preset ->
+                            DropdownMenuItem(text = { Text(preset.first) }, onClick = {
+                                name = preset.first
+                                url = preset.second
+                                protocol = preset.third
+                                presetMenu = false
+                            })
+                        }
+                    }
+                }
                 OutlinedTextField(name, { name = it }, label = { Text("نام سرویس") }, singleLine = true)
-                OutlinedTextField(url, { url = it }, label = { Text("Base URL؛ مانند https://api.example.com/v1") }, singleLine = true)
+                OutlinedTextField(url, { url = it }, label = { Text("Base URL") }, singleLine = true)
                 OutlinedTextField(key, { key = it }, label = { Text("API Key") }, singleLine = true)
+                Box {
+                    OutlinedButton(onClick = { protocolMenu = true }, modifier = Modifier.fillMaxWidth()) {
+                        Text("پروتکل: " + when (protocol) {
+                            AiProtocol.OPENAI_CHAT_COMPLETIONS -> "OpenAI Chat Completions"
+                            AiProtocol.ANTHROPIC_MESSAGES -> "Anthropic Messages"
+                            AiProtocol.GEMINI_GENERATE_CONTENT -> "Google Gemini"
+                        })
+                    }
+                    DropdownMenu(expanded = protocolMenu, onDismissRequest = { protocolMenu = false }) {
+                        DropdownMenuItem(text = { Text("OpenAI-compatible / Chat Completions") }, onClick = { protocol = AiProtocol.OPENAI_CHAT_COMPLETIONS; protocolMenu = false })
+                        DropdownMenuItem(text = { Text("Anthropic Messages") }, onClick = { protocol = AiProtocol.ANTHROPIC_MESSAGES; protocolMenu = false })
+                        DropdownMenuItem(text = { Text("Google Gemini generateContent") }, onClick = { protocol = AiProtocol.GEMINI_GENERATE_CONTENT; protocolMenu = false })
+                    }
+                }
             }
         },
         confirmButton = {
@@ -186,7 +225,7 @@ private fun ProviderDialog(initial: AiProvider?, onDismiss: () -> Unit, onSave: 
                 onClick = {
                     onSave(AiProvider(
                         initial?.id ?: UUID.randomUUID().toString(), name.trim(), url.trim().trimEnd('/'),
-                        key.trim(), initial?.models ?: emptyList(), initial?.selectedModelId
+                        key.trim(), initial?.models ?: emptyList(), initial?.selectedModelId, protocol
                     ))
                 }
             ) { Text("ذخیره") }
@@ -199,6 +238,8 @@ private fun ProviderDialog(initial: AiProvider?, onDismiss: () -> Unit, onSave: 
 private fun ModelDialog(initial: AiModel?, onDismiss: () -> Unit, onSave: (AiModel) -> Unit) {
     var name by remember(initial) { mutableStateOf(initial?.name.orEmpty()) }
     var modelId by remember(initial) { mutableStateOf(initial?.modelId.orEmpty()) }
+    var supportsVision by remember(initial) { mutableStateOf(initial?.supportsVision ?: false) }
+    var supportsTools by remember(initial) { mutableStateOf(initial?.supportsTools ?: false) }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(if (initial == null) "افزودن مدل سفارشی" else "ویرایش مدل") },
@@ -206,11 +247,20 @@ private fun ModelDialog(initial: AiModel?, onDismiss: () -> Unit, onSave: (AiMod
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(name, { name = it }, label = { Text("نام نمایشی مدل") }, singleLine = true)
                 OutlinedTextField(modelId, { modelId = it }, label = { Text("شناسه دقیق مدل در API") }, singleLine = true)
+                Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                    Checkbox(checked = supportsVision, onCheckedChange = { supportsVision = it })
+                    Text("مدل از تصویر پشتیبانی می‌کند")
+                }
+                Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                    Checkbox(checked = supportsTools, onCheckedChange = { supportsTools = it })
+                    Text("مدل از ابزارها پشتیبانی می‌کند")
+                }
             }
         },
         confirmButton = {
             TextButton(enabled = name.isNotBlank() && modelId.isNotBlank(), onClick = {
-                onSave(AiModel(initial?.id ?: UUID.randomUUID().toString(), name.trim(), modelId.trim()))
+                onSave(AiModel(initial?.id ?: UUID.randomUUID().toString(), name.trim(), modelId.trim(),
+                    supportsVision, supportsTools, initial?.contextWindow))
             }) { Text("ذخیره مدل") }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("انصراف") } }
