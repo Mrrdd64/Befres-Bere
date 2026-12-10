@@ -7,5 +7,6 @@ dependencies {
     implementation(libs.androidx.compose.runtime)
     implementation(libs.androidx.compose.material3)
     implementation(libs.kotlinx.coroutines.android)
+    implementation("androidx.activity:activity-compose:1.13.0")
     implementation("com.tom-roush:pdfbox-android:2.0.27.0")
 }
