@@ -1,6 +1,8 @@
+import java.util.Properties
+
 plugins { alias(libs.plugins.android.application); alias(libs.plugins.kotlin.compose) }
 
-val productConfig = java.util.Properties().apply {
+val productConfig = Properties().apply {
     val configFile = rootProject.file("product/app-config/product.properties")
     if (configFile.isFile) configFile.inputStream().use { load(it) }
 }
