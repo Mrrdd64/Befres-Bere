@@ -6,10 +6,10 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 
-private val BrandBlue = Color(0xFF315FE8)
+private val DefaultBrandBlue = Color(0xFF315FE8)
 
-private val LightColors = lightColorScheme(
-    primary = BrandBlue,
+private fun lightColors(primary: Color) = lightColorScheme(
+    primary = primary,
     onPrimary = Color.White,
     primaryContainer = Color(0xFFE7EDFF),
     onPrimaryContainer = Color(0xFF183477),
@@ -24,9 +24,9 @@ private val LightColors = lightColorScheme(
     outline = Color(0xFFDCE2EC)
 )
 
-private val DarkColors = darkColorScheme(
-    primary = Color(0xFF8BA8FF),
-    onPrimary = Color(0xFF10275C),
+private fun darkColors(primary: Color) = darkColorScheme(
+    primary = primary,
+    onPrimary = Color(0xFF101A32),
     primaryContainer = Color(0xFF263F78),
     onPrimaryContainer = Color(0xFFE2E9FF),
     secondary = Color(0xFFB7C2D6),
@@ -42,10 +42,11 @@ private val DarkColors = darkColorScheme(
 @Composable
 fun RslAppTheme(
     darkTheme: Boolean = false,
+    primaryColor: Color = DefaultBrandBlue,
     content: @Composable () -> Unit
 ) {
     MaterialTheme(
-        colorScheme = if (darkTheme) DarkColors else LightColors,
+        colorScheme = if (darkTheme) darkColors(primaryColor) else lightColors(primaryColor),
         content = content
     )
 }

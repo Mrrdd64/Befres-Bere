@@ -5,6 +5,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.graphics.Color
 import com.rslapp.core.aiapi.AiProvider
 import com.rslapp.core.airuntime.AiProfileStore
 import com.rslapp.core.airuntime.OpenAiCompatibleClient
@@ -18,6 +19,7 @@ class MainActivity : ComponentActivity() {
         val aiClient = OpenAiCompatibleClient()
         val defaultModules = setOf("home", "ai", "updates", "settings")
         val storedModules = prefs.getStringSet("enabled_modules", null)?.toSet() ?: defaultModules
+        val primaryColor = Color(android.graphics.Color.parseColor(BuildConfig.BRAND_PRIMARY_COLOR))
         setContent {
             var themeMode by rememberSaveable { mutableStateOf(prefs.getString("theme_mode", "system") ?: "system") }
             var providers by remember { mutableStateOf(profileStore.load()) }
@@ -27,7 +29,7 @@ class MainActivity : ComponentActivity() {
                 "dark" -> true
                 else -> androidx.compose.foundation.isSystemInDarkTheme()
             }
-            RslAppTheme(darkTheme = darkTheme) {
+            RslAppTheme(darkTheme = darkTheme, primaryColor = primaryColor) {
                 RslApp(
                     themeMode = themeMode,
                     onThemeModeChange = { mode -> themeMode = mode; prefs.edit().putString("theme_mode", mode).apply() },

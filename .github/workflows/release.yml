@@ -1,4 +1,4 @@
-name: RSLAPP Release
+name: Product Release
 
 on:
   push:
@@ -9,7 +9,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: rslapp-release-${{ github.ref }}
+  group: product-release-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -30,7 +30,7 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Validate signing secrets
+      - name: Validate release signing secrets
         env:
           KEYSTORE_B64: ${{ secrets.RSLAPP_KEYSTORE_BASE64 }}
           STORE_PASSWORD: ${{ secrets.RSLAPP_STORE_PASSWORD }}
@@ -49,8 +49,8 @@ jobs:
           KEY_ALIAS: ${{ secrets.RSLAPP_KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.RSLAPP_KEY_PASSWORD }}
         run: |
-          echo "$KEYSTORE_B64" | base64 --decode > "$RUNNER_TEMP/rslapp-release.jks"
-          echo "RSLAPP_KEYSTORE_PATH=$RUNNER_TEMP/rslapp-release.jks" >> "$GITHUB_ENV"
+          echo "$KEYSTORE_B64" | base64 --decode > "$RUNNER_TEMP/product-release.jks"
+          echo "RSLAPP_KEYSTORE_PATH=$RUNNER_TEMP/product-release.jks" >> "$GITHUB_ENV"
           echo "RSLAPP_STORE_PASSWORD=$STORE_PASSWORD" >> "$GITHUB_ENV"
           echo "RSLAPP_KEY_ALIAS=$KEY_ALIAS" >> "$GITHUB_ENV"
           echo "RSLAPP_KEY_PASSWORD=$KEY_PASSWORD" >> "$GITHUB_ENV"
@@ -77,13 +77,13 @@ jobs:
         run: |
           VERSION_NAME=$(grep -oP 'versionName = "\K[^"]+' app/build.gradle.kts)
           VERSION_CODE=$(grep -oP 'versionCode = \K[0-9]+' app/build.gradle.kts)
-          PRODUCT_NAME=$(grep -oP '^PRODUCT_NAME=\K.*' gradle.properties)
-          UPDATE_CHANNEL=$(grep -oP '^UPDATE_CHANNEL=\K.*' gradle.properties)
-          test -n "$PRODUCT_NAME" || (echo "PRODUCT_NAME is missing in gradle.properties" && exit 1)
+          PRODUCT_NAME=$(sed -n 's/^product.name=//p' product/app-config/product.properties | head -n 1)
+          UPDATE_CHANNEL=$(sed -n 's/^product.update.channel=//p' product/app-config/product.properties | head -n 1)
+          test -n "$PRODUCT_NAME" || (echo "product.name is missing" && exit 1)
           case "$UPDATE_CHANNEL" in
             stable) echo "is_prerelease=false" >> "$GITHUB_OUTPUT" ;;
             beta) echo "is_prerelease=true" >> "$GITHUB_OUTPUT" ;;
-            *) echo "UPDATE_CHANNEL must be stable or beta" && exit 1 ;;
+            *) echo "product.update.channel must be stable or beta" && exit 1 ;;
           esac
           APK_NAME="${PRODUCT_NAME}-${RELEASE_TAG}.apk"
           mkdir -p release-assets
@@ -97,7 +97,7 @@ jobs:
               "versionName": os.environ["VERSION_NAME"],
               "apkName": os.environ["APK_NAME"],
               "sha256": os.environ["SHA256"],
-              "changelog": "به‌روزرسانی رسمی " + os.environ.get("PRODUCT_NAME", "برنامه") + " " + os.environ["VERSION_NAME"]
+              "changelog": "Release " + os.environ["PRODUCT_NAME"] + " " + os.environ["VERSION_NAME"]
           }
           with open("release-assets/update.json", "w", encoding="utf-8") as f:
               json.dump(manifest, f, ensure_ascii=False, indent=2)
