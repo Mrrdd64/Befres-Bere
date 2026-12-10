@@ -43,6 +43,7 @@ fun AiChatScreen(client: AiClient, providers: List<AiProvider>) {
     var prompt by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
+    val context = LocalContext.current
     val messages = remember { mutableStateListOf<AiMessage>() }
     var historyLoaded by remember { mutableStateOf(false) }
     LaunchedEffect(context) {
@@ -52,7 +53,6 @@ fun AiChatScreen(client: AiClient, providers: List<AiProvider>) {
     }
     val pending = remember { mutableStateListOf<AiAttachment>() }
     val scope = rememberCoroutineScope()
-    val context = LocalContext.current
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
         if (uris.isNotEmpty()) scope.launch {
             error = null
@@ -67,6 +67,7 @@ fun AiChatScreen(client: AiClient, providers: List<AiProvider>) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             var providerMenu by remember { mutableStateOf(false) }
             var modelMenu by remember { mutableStateOf(false) }
+            var showClearHistory by remember { mutableStateOf(false) }
             var showClearHistory by remember { mutableStateOf(false) }
             Box(Modifier.weight(1f)) {
                 OutlinedButton(onClick = { providerMenu = true }, modifier = Modifier.fillMaxWidth()) {
@@ -94,6 +95,20 @@ fun AiChatScreen(client: AiClient, providers: List<AiProvider>) {
                     }
                 }
             }
+            TextButton(onClick = { showClearHistory = true }, enabled = messages.isNotEmpty() && !busy) { Text("پاک‌کردن") }
+            if (showClearHistory) AlertDialog(
+                onDismissRequest = { showClearHistory = false },
+                title = { Text("پاک‌کردن تاریخچه") },
+                text = { Text("تمام پیام‌های ذخیره‌شدهٔ این گفت‌وگو پاک شوند؟") },
+                confirmButton = {
+                    TextButton(onClick = {
+                        messages.clear()
+                        scope.launch(Dispatchers.IO) { clearChatHistory(context) }
+                        showClearHistory = false
+                    }) { Text("پاک‌کردن") }
+                },
+                dismissButton = { TextButton(onClick = { showClearHistory = false }) { Text("انصراف") } }
+            )
         }
 
         if (providers.isEmpty()) {
@@ -158,10 +173,13 @@ fun AiChatScreen(client: AiClient, providers: List<AiProvider>) {
                                 busy = true
                                 error = null
                                 scope.launch {
+                                    withContext(Dispatchers.IO) { saveChatHistory(context, messages.toList()) }
                                     try {
                                         val response = client.complete(activeProvider, activeModel, messages.toList())
-                                        messages.add(AiMessage("assistant", response.content))\n                                        withContext(Dispatchers.IO) { saveChatHistory(context, messages.toList()) }
+                                        messages.add(AiMessage("assistant", response.content))
+                                        withContext(Dispatchers.IO) { saveChatHistory(context, messages.toList()) }
                                     } catch (e: Exception) {
+                                        withContext(Dispatchers.IO) { saveChatHistory(context, messages.toList()) }
                                         error = e.message ?: "ارتباط با سرویس ناموفق بود."
                                     } finally { busy = false }
                                 }
