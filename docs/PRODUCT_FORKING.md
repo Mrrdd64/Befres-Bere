@@ -28,7 +28,7 @@ Rules:
 - `product.update.owner` and `product.update.repository` must point to the fork's own public Releases repository.
 - `product.update.channel` must be `stable` or `beta`.
 - `product.modules` accepts `home`, `ai`, `updates`, and `settings`; `home` is always included.
-- The primary color accepts `#RRGGBB` or `#RRGGBBAA`.
+- The primary color accepts `#RRGGBB` or `#AARRGGBB`.
 - Gradle command-line properties override the values in the file.
 
 ## 3. Replace visual identity
