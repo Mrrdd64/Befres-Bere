@@ -14,26 +14,25 @@ class OpenAiCompatibleClient(
     private val readTimeoutMs: Int = 90000
 ) : AiClient {
     override suspend fun complete(
-        provider: AiProviderConfig,
-        apiKey: String,
+        provider: AiProvider,
+        model: AiModel,
         messages: List<AiMessage>,
         temperature: Double,
         maxTokens: Int?
     ): AiResponse = withContext(Dispatchers.IO) {
-        require(apiKey.isNotBlank()) { "API Key تنظیم نشده است." }
+        require(provider.apiKey.isNotBlank()) { "برای این Provider کلید API ثبت نشده است." }
         require(messages.isNotEmpty()) { "حداقل یک پیام لازم است." }
-        require(temperature in 0.0..2.0) { "Temperature باید بین ۰ تا ۲ باشد." }
         val base = provider.baseUrl.trimEnd('/')
         val endpoint = if (base.endsWith("/chat/completions")) base else "$base/chat/completions"
         val connection = (URL(endpoint).openConnection() as HttpURLConnection).apply {
             requestMethod = "POST"; connectTimeout = connectTimeoutMs; readTimeout = readTimeoutMs
             doOutput = true
             setRequestProperty("Content-Type", "application/json")
-            setRequestProperty("Authorization", "Bearer $apiKey")
+            setRequestProperty("Authorization", "Bearer ${provider.apiKey}")
         }
         try {
             val payload = JSONObject().apply {
-                put("model", provider.modelId); put("temperature", temperature)
+                put("model", model.modelId); put("temperature", temperature)
                 put("messages", JSONArray().apply {
                     messages.forEach { put(JSONObject().put("role", it.role).put("content", it.content)) }
                 })
@@ -52,15 +51,11 @@ class OpenAiCompatibleClient(
             val content = root.getJSONArray("choices").getJSONObject(0).getJSONObject("message").optString("content")
             require(content.isNotBlank()) { "پاسخ مدل خالی بود." }
             val usage = root.optJSONObject("usage")
-            AiResponse(
-                content = content,
-                model = root.optString("model").takeIf { it.isNotBlank() },
-                usage = usage?.let { AiUsage(
-                    promptTokens = if (it.has("prompt_tokens")) it.optInt("prompt_tokens") else null,
-                    completionTokens = if (it.has("completion_tokens")) it.optInt("completion_tokens") else null,
-                    totalTokens = if (it.has("total_tokens")) it.optInt("total_tokens") else null
-                ) }
-            )
+            AiResponse(content, usage?.let { AiUsage(
+                if (it.has("prompt_tokens")) it.optInt("prompt_tokens") else null,
+                if (it.has("completion_tokens")) it.optInt("completion_tokens") else null,
+                if (it.has("total_tokens")) it.optInt("total_tokens") else null
+            ) }, root.optString("model").takeIf { it.isNotBlank() })
         } finally { connection.disconnect() }
     }
 }

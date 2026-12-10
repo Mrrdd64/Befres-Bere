@@ -11,8 +11,9 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.rslapp.core.aiapi.AiClient
-import com.rslapp.core.aiapi.AiProviderConfig
+import com.rslapp.core.aiapi.AiProvider
 import com.rslapp.feature.ai.AiChatScreen
+import com.rslapp.feature.ai.AiModuleScreen
 import com.rslapp.feature.home.HomeScreen
 import com.rslapp.feature.settings.SettingsScreen
 import com.rslapp.feature.updates.UpdatesScreen
@@ -24,8 +25,8 @@ private enum class Destination(val title: String, val symbol: String) {
 @Composable
 fun RslApp(
     themeMode: String, onThemeModeChange: (String) -> Unit,
-    aiClient: AiClient, aiProvider: AiProviderConfig, aiApiKey: String,
-    onSaveAiSettings: (AiProviderConfig, String) -> Unit
+    aiClient: AiClient, aiProviders: List<AiProvider>,
+    onAiProvidersChanged: (List<AiProvider>) -> Unit
 ) {
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
         var selected by rememberSaveable { mutableStateOf(Destination.HOME) }
@@ -54,7 +55,9 @@ fun RslApp(
                 }
                 when (selected) {
                     Destination.HOME -> HomeScreen()
-                    Destination.AI -> AiChatScreen(aiClient, aiProvider, aiApiKey, onSaveAiSettings)
+                    Destination.AI -> AiModuleScreen(aiProviders, onAiProvidersChanged) {
+                        AiChatScreen(aiClient, aiProviders)
+                    }
                     Destination.UPDATES -> UpdatesScreen()
                     Destination.SETTINGS -> SettingsScreen(themeMode, onThemeModeChange)
                 }
