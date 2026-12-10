@@ -82,6 +82,9 @@ private object UpdateService {
     fun checkForUpdate(config: UpdateConfig, installedCode: Long): Pair<ReleaseUpdate?, String> {
         require(config.owner.matches(Regex("[A-Za-z0-9-]+"))) { "مالک مخزن نامعتبر است." }
         require(config.repository.matches(Regex("[A-Za-z0-9_.-]+"))) { "نام مخزن نامعتبر است." }
+        require(config.channel.equals("stable", true) || config.channel.equals("beta", true)) {
+            "کانال به‌روزرسانی باید stable یا beta باشد."
+        }
         val base = "https://api.github.com/repos/${config.owner}/${config.repository}/releases"
         val releaseJson = if (config.channel.equals("beta", true)) {
             val releases = JSONArray(getText("$base?per_page=20"))
@@ -167,7 +170,7 @@ private object UpdateService {
             if (!actual.equals(update.sha256, ignoreCase = true)) {
                 throw IOException("بررسی SHA-256 ناموفق بود؛ فایل دریافت‌شده معتبر نیست.")
             }
-            validateApk(context, apk, update.versionCode)
+            validateApk(context, apk, update.versionCode, update.versionName)
             return apk
         } catch (error: Exception) {
             apk.delete()
@@ -177,7 +180,12 @@ private object UpdateService {
         }
     }
 
-    private fun validateApk(context: Context, apk: File, expectedVersionCode: Long) {
+    private fun validateApk(
+        context: Context,
+        apk: File,
+        expectedVersionCode: Long,
+        expectedVersionName: String
+    ) {
         val flags = if (Build.VERSION.SDK_INT >= 28) PackageManager.GET_SIGNING_CERTIFICATES
         else @Suppress("DEPRECATION") PackageManager.GET_SIGNATURES
         val candidate = context.packageManager.getPackageArchiveInfo(apk.absolutePath, flags)
@@ -185,8 +193,13 @@ private object UpdateService {
         if (candidate.packageName != context.packageName) {
             throw IOException("این فایل متعلق به برنامه دیگری است و نصب نخواهد شد.")
         }
-        if (candidate.longVersionCodeCompat() != expectedVersionCode) {
+        if (candidate.longVersionCodeCompat() != expectedVersionCode ||
+            candidate.versionName != expectedVersionName) {
             throw IOException("شماره نسخه APK با اطلاعات انتشار یکسان نیست.")
+        }
+        val minimumSdk = candidate.applicationInfo?.minSdkVersion ?: 1
+        if (minimumSdk > Build.VERSION.SDK_INT) {
+            throw IOException("این نسخه با اندروید دستگاه سازگار نیست.")
         }
         val installed = context.packageManager.getPackageInfo(context.packageName, flags)
         val installedSigners = signerDigests(installed)
