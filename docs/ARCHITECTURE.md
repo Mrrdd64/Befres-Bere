@@ -1,32 +1,26 @@
 # RSLAPP Architecture
 
 ## Product direction
-RSLAPP is the reusable parent platform for creating multiple Android applications through GitHub forks. Each product fork owns its identity, branding, signing, versioning and selected feature modules while reusing shared core modules.
-
-Feature modules are compiled into the product APK. Runtime activation controls availability and navigation; it does not dynamically download or load executable code.
+RSLAPP is a reusable modular Android foundation for independent products. A fork owns its application identity, branding, signing, release channel and selected features while sharing the core contracts and design system.
 
 ## Architecture layers
-- `:app`: Android entry point and product shell.
-- `:core:module-api`: stable contract implemented by feature modules.
+- `:app`: Android entry point, product shell and module navigation.
+- `:core:module-api`: stable feature module contract.
 - `:core:module-runtime`: module identity/dependency validation and resolution.
 - `:core:designsystem`: shared Compose theme.
-- `:core:ai-api`: provider/model-neutral AI contracts shared by modules.
-- `:core:ai-runtime`: transport adapter and encrypted provider/model registry.
-- `:feature:ai`: AI landing, provider/model management and separate chat workspace.
-- `:feature:*`: independently scoped product capabilities.
-- `:product/app-config`: product-owned configuration placeholder.
+- `:core:ai-api`: provider/model-neutral AI contracts, including message attachments.
+- `:core:ai-runtime`: OpenAI-compatible transport, model discovery and encrypted provider registry.
+- `:feature:ai`: provider/model management and separate chat workspace.
+- `:feature:home`, `:feature:settings`, `:feature:updates`: product shell features.
 
-## AI platform
-Provider management, model management and chat are separate responsibilities. Each provider stores its own Base URL, API key and model list. Chat chooses a provider and model. Other modules use the shared `AiClient` API. See [AI_CORE.md](AI_CORE.md).
+## Module behavior
+The in-app Module Manager persists enabled feature IDs and controls navigation visibility. The module catalog validates IDs and dependencies. Runtime disabling hides a module and prevents navigation to it; it does not remove its compiled code from the APK. Build-time module selection and generated feature registration remain a separate required step before claiming full compile-time modularity.
 
-## Module contract
-Every feature implements `AppModule` and exposes `ModuleMetadata`: stable id, version, title, optional description, dependency ids and default activation preference. The Compose `Content()` function is the module UI entry point. The catalog rejects duplicate ids, missing dependencies and dependency cycles. See [MODULE_CONTRACT.md](MODULE_CONTRACT.md).
-
-## Product fork rules
-Each fork must set a unique Android `applicationId`, display name, launcher icon, signing key, version code, product branding and module selection. Keep shared core code free of product-specific credentials and business logic.
+## Product identity
+Set `PRODUCT_NAME`, `APP_ID`, `UPDATE_GITHUB_OWNER`, `UPDATE_GITHUB_REPOSITORY` and `UPDATE_CHANNEL` in the product's Gradle properties. Every fork must own a unique application ID, launcher branding and release signing key. Keep the application ID and signing key stable after the first public release.
 
 ## Build baseline
 Kotlin + Jetpack Compose + Material 3; min API 26; compile SDK 37; target SDK 36; Java 17; AGP 9.5.3; Gradle 9.6.0.
 
 ## Release and update safety
-Keep application ID stable after first release. Sign all releases of one product with the same protected signing key and increment versionCode. Never commit keystores or passwords. Updates use Android's official package installer; private GitHub tokens must never be embedded in the app.
+All releases of one product must use the same protected signing key and increment versionCode. Never commit keystores or passwords. Updates use Android's package installer and require user confirmation. Never embed private GitHub tokens in the APK.

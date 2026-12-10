@@ -6,7 +6,9 @@ RSLAPP is a reusable modular Android foundation for creating independent product
 - Kotlin, Jetpack Compose and Material 3.
 - Modular Gradle project and feature-module contract.
 - Home, Settings, Update Center and optional AI Chat.
-- Provider-neutral AI API and OpenAI-compatible runtime.
+- Provider-neutral AI API, OpenAI-compatible model discovery and image/text/PDF inputs.
+- Persistent in-app feature activation manager with dependency validation.
+- Product-specific application ID and branded adaptive launcher icon.
 - Android Keystore-backed encryption for locally stored AI API keys.
 - GitHub Actions Android build and test workflow.
 
@@ -30,4 +32,4 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/MODULE_CONTRACT.md](docs
 Android Studio compatible with AGP 9.5.x, JDK 17, Android SDK 37 and Gradle 9.6.0. Minimum Android version is 8.0 (API 26).
 
 ## Product fork rules
-Use a unique application ID, app name, icon and signing key for each product. Keep credentials out of source control. Feature code is compiled into the APK; runtime activation is not a dynamic code loader or security sandbox.
+Set `APP_ID` and `PRODUCT_NAME`, and use a unique application ID, app name, icon and signing key for each product. Runtime module toggles hide features in navigation; compile-time module exclusion is still a separate pending milestone. Keep credentials out of source control. Feature code is compiled into the APK; runtime activation is not a dynamic code loader or security sandbox.

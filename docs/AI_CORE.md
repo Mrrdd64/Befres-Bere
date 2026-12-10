@@ -1,13 +1,28 @@
 # RSLAPP AI Core
 
-The AI area is deliberately split into three responsibilities:
+The AI workspace has three independent layers:
 
-1. **Provider and model registry** — users can add, edit and remove multiple provider connections. Each provider owns a Base URL, API key and a list of model definitions. A model has a display name and the exact model ID sent to the provider.
-2. **Chat workspace** — a separate screen selects a provider and one of its models for the current conversation.
-3. **Shared AI API** — feature modules receive the provider-neutral `AiClient` contract and pass a provider/model selection. They do not implement their own HTTP clients or credential storage.
+1. **Provider registry** — multiple provider connections, each with its own Base URL, encrypted API key and model list.
+2. **Model registry** — fetches models from the OpenAI-compatible `GET /models` endpoint; users can also add, rename and remove model IDs manually.
+3. **Chat workspace** — chooses a provider and model per chat. The shared `AiClient` contract is the single entry point for future feature modules.
 
-The first transport adapter supports OpenAI Chat Completions-compatible APIs. Other protocol adapters (Anthropic Messages, Gemini, Responses API, etc.) should be added behind the same contract or a capability-aware adapter registry, rather than assuming every provider is wire-compatible.
+## Current transport support
 
-The provider/model registry and API keys are encrypted together using AES-GCM with an Android Keystore key. This protects local-at-rest storage, but client-side credentials cannot be fully hidden from a device owner or compromised device. High-value shared credentials should ultimately use a server-side proxy with authentication, quotas and audit controls.
+The current adapter supports OpenAI Chat Completions-compatible services:
+- `POST /chat/completions` for text and image input (image data URLs).
+- `GET /models` for model discovery.
+- Text, Markdown, CSV, JSON, XML, HTML, log and text-based PDF attachments are extracted and included in the prompt.
+- Image attachments are sent as image content parts. The selected model/provider must support vision.
 
-Planned: provider-specific model discovery, protocol selection, streaming, conversation persistence, per-model capabilities, tool/function calling, multimodal inputs and per-module permissions.
+Model discovery depends on the provider exposing a compatible `/models` endpoint. If a provider hides that endpoint or uses another protocol, users can add model IDs manually. Anthropic Messages, Gemini native APIs, OpenAI Responses, streaming, tool calling, persistent chat history and provider-specific capability detection remain separate adapter milestones; they are not silently treated as OpenAI-compatible.
+
+## Security
+
+Provider profiles and API keys are encrypted together using AES-GCM with an Android Keystore key. This protects local-at-rest storage, but client-side credentials cannot be fully hidden from a device owner or a compromised device. High-value shared credentials should ultimately use a server-side proxy with authentication, quotas and audit controls.
+
+## Current limitations
+
+- Image and text/PDF document attachments are limited to 10 MiB per file.
+- Scanned PDFs need OCR and are not currently extracted.
+- Binary Office documents are not yet parsed.
+- Chat history is currently held in memory and is lost when the chat screen/process is reset.

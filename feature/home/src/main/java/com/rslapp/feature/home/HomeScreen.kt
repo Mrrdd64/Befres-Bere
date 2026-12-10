@@ -24,7 +24,11 @@ import androidx.compose.ui.unit.dp
 fun HomeScreen(
     onOpenAi: () -> Unit,
     onOpenUpdates: () -> Unit,
-    onOpenSettings: () -> Unit
+    onOpenSettings: () -> Unit,
+    onOpenModules: () -> Unit,
+    showAi: Boolean = true,
+    showUpdates: Boolean = true,
+    showSettings: Boolean = true
 ) {
     Column(
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 24.dp),
@@ -55,16 +59,16 @@ fun HomeScreen(
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                ActionTile("هوش مصنوعی", "مدیریت اتصال‌ها و چت", "✦", Color(0xFF6957E8),
+                if (showAi) ActionTile("هوش مصنوعی", "مدیریت اتصال‌ها و چت", "✦", Color(0xFF6957E8),
                     Modifier.weight(1f), onOpenAi)
-                ActionTile("به‌روزرسانی", "نسخه‌های جدید برنامه", "↻", Color(0xFF1687D9),
+                if (showUpdates) ActionTile("به‌روزرسانی", "نسخه‌های جدید برنامه", "↻", Color(0xFF1687D9),
                     Modifier.weight(1f), onOpenUpdates)
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                ActionTile("تنظیمات", "شخصی‌سازی برنامه", "⚙", Color(0xFF64748B),
+                if (showSettings) ActionTile("تنظیمات", "شخصی‌سازی برنامه", "⚙", Color(0xFF64748B),
                     Modifier.weight(1f), onOpenSettings)
-                ActionTile("ماژول‌ها", "ساختار قابل توسعه", "▦", MaterialTheme.colorScheme.primary,
-                    Modifier.weight(1f), {})
+                ActionTile("ماژول‌ها", "مدیریت قابلیت‌های برنامه", "▦", MaterialTheme.colorScheme.primary,
+                    Modifier.weight(1f), onOpenModules)
             }
         }
 

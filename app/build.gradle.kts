@@ -1,6 +1,7 @@
 plugins { alias(libs.plugins.android.application); alias(libs.plugins.kotlin.compose) }
 
 val productName = providers.gradleProperty("PRODUCT_NAME").orElse("RSLAPP").get()
+val productApplicationId = providers.gradleProperty("APP_ID").orElse("com.rslapp").get()
 val updateOwner = providers.gradleProperty("UPDATE_GITHUB_OWNER").orElse("Mrrdd64").get()
 val updateRepository = providers.gradleProperty("UPDATE_GITHUB_REPOSITORY").orElse("RSLapp").get()
 val updateChannel = providers.gradleProperty("UPDATE_CHANNEL").orElse("stable").get()
@@ -9,11 +10,11 @@ android {
     namespace = "com.rslapp.android"
     compileSdk = 37
     defaultConfig {
-        applicationId = "com.rslapp"
+        applicationId = productApplicationId
         minSdk = 26
         targetSdk = 36
-        versionCode = 4
-        versionName = "0.4.0"
+        versionCode = 5
+        versionName = "0.5.0"
         buildConfigField("String", "PRODUCT_NAME", "\"$productName\"")
         buildConfigField("String", "UPDATE_GITHUB_OWNER", "\"$updateOwner\"")
         buildConfigField("String", "UPDATE_GITHUB_REPOSITORY", "\"$updateRepository\"")

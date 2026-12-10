@@ -5,6 +5,7 @@
 The update screen receives an immutable `UpdateConfig` generated from Gradle product properties:
 
 - `PRODUCT_NAME`
+- `APP_ID` (unique Android application ID for each fork)
 - `UPDATE_GITHUB_OWNER`
 - `UPDATE_GITHUB_REPOSITORY`
 - `UPDATE_CHANNEL` (`stable` or `beta`)

@@ -16,9 +16,12 @@ class MainActivity : ComponentActivity() {
         val prefs = getSharedPreferences("rslapp_preferences", MODE_PRIVATE)
         val profileStore = AiProfileStore(this)
         val aiClient = OpenAiCompatibleClient()
+        val defaultModules = setOf("home", "ai", "updates", "settings")
+        val storedModules = prefs.getStringSet("enabled_modules", null)?.toSet() ?: defaultModules
         setContent {
             var themeMode by rememberSaveable { mutableStateOf(prefs.getString("theme_mode", "system") ?: "system") }
             var providers by remember { mutableStateOf(profileStore.load()) }
+            var enabledModuleIds by remember { mutableStateOf(storedModules + "home") }
             val darkTheme = when (themeMode) {
                 "light" -> false
                 "dark" -> true
@@ -30,7 +33,12 @@ class MainActivity : ComponentActivity() {
                     onThemeModeChange = { mode -> themeMode = mode; prefs.edit().putString("theme_mode", mode).apply() },
                     aiClient = aiClient,
                     aiProviders = providers,
-                    onAiProvidersChanged = { updated -> providers = updated; profileStore.save(updated) }
+                    onAiProvidersChanged = { updated -> providers = updated; profileStore.save(updated) },
+                    enabledModuleIds = enabledModuleIds,
+                    onEnabledModuleIdsChanged = { updated ->
+                        enabledModuleIds = updated + "home"
+                        prefs.edit().putStringSet("enabled_modules", enabledModuleIds).apply()
+                    }
                 )
             }
         }

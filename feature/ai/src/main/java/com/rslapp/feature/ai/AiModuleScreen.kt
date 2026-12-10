@@ -7,8 +7,8 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.rslapp.core.aiapi.AiModel
-import com.rslapp.core.aiapi.AiProvider
+import com.rslapp.core.aiapi.*
+import kotlinx.coroutines.launch
 import java.util.UUID
 
 private enum class AiSection { HOME, PROVIDERS, CHAT }
@@ -17,33 +17,34 @@ private enum class AiSection { HOME, PROVIDERS, CHAT }
 fun AiModuleScreen(
     providers: List<AiProvider>,
     onProvidersChanged: (List<AiProvider>) -> Unit,
+    aiClient: AiClient,
     chatContent: @Composable () -> Unit
 ) {
     var section by remember { mutableStateOf(AiSection.HOME) }
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        if (section != AiSection.HOME) {
-            TextButton(onClick = { section = AiSection.HOME }) { Text("← بازگشت به هوش مصنوعی") }
+        if (section != AiSection.HOME) TextButton(onClick = { section = AiSection.HOME }) {
+            Text("‹  بازگشت به فضای هوش مصنوعی")
         }
         when (section) {
             AiSection.HOME -> {
                 Text("هوش مصنوعی", style = MaterialTheme.typography.headlineMedium)
-                Text("مدیریت اتصال‌ها و گفت‌وگوها در یک هسته مشترک",
+                Text("اتصال سرویس‌ها، شناسایی مدل‌ها و گفت‌وگو در یک فضای یکپارچه.",
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Card(onClick = { section = AiSection.PROVIDERS }, Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(18.dp)) {
-                        Text("Providerها و مدل‌ها", style = MaterialTheme.typography.titleLarge)
-                        Text("افزودن سرویس، ثبت کلید API و تعریف مدل‌های متعدد")
+                    Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                        Text("مدیریت Providerها", style = MaterialTheme.typography.titleLarge)
+                        Text("اتصال سرویس، دریافت خودکار مدل‌ها و مدیریت مدل‌های سفارشی")
                     }
                 }
                 Card(onClick = { section = AiSection.CHAT }, Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(18.dp)) {
-                        Text("فضای چت", style = MaterialTheme.typography.titleLarge)
-                        Text("شروع مکالمه و انتخاب Provider و مدل برای هر گفت‌وگو")
+                    Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                        Text("گفت‌وگوی جدید", style = MaterialTheme.typography.titleLarge)
+                        Text("انتخاب مستقل Provider و مدل، همراه با پیوست تصویر و فایل")
                     }
                 }
-                Text("${providers.size} اتصال ثبت‌شده", color = MaterialTheme.colorScheme.primary)
+                Text(providers.size.toString() + " اتصال ثبت‌شده", color = MaterialTheme.colorScheme.primary)
             }
-            AiSection.PROVIDERS -> AiProvidersScreen(providers, onProvidersChanged)
+            AiSection.PROVIDERS -> AiProvidersScreen(providers, onProvidersChanged, aiClient)
             AiSection.CHAT -> chatContent()
         }
     }
@@ -52,34 +53,77 @@ fun AiModuleScreen(
 @Composable
 private fun AiProvidersScreen(
     providers: List<AiProvider>,
-    onChanged: (List<AiProvider>) -> Unit
+    onChanged: (List<AiProvider>) -> Unit,
+    aiClient: AiClient
 ) {
     var editingProvider by remember { mutableStateOf<AiProvider?>(null) }
     var addingProvider by remember { mutableStateOf(false) }
     var modelProviderId by remember { mutableStateOf<String?>(null) }
     var editingModel by remember { mutableStateOf<AiModel?>(null) }
+    var discoveringId by remember { mutableStateOf<String?>(null) }
+    var feedback by remember { mutableStateOf<String?>(null) }
+    val scope = rememberCoroutineScope()
 
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             Text("Providerها", style = MaterialTheme.typography.titleLarge)
-            Button(onClick = { addingProvider = true; editingProvider = null }) { Text("افزودن Provider") }
+            Button(onClick = { addingProvider = true; editingProvider = null }) { Text("افزودن") }
         }
+        Text("برای سرویس‌های سازگار با OpenAI، آدرس API و کلید را وارد کن؛ فهرست مدل‌ها از خود سرویس خوانده می‌شود.",
+            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        feedback?.let { Text(it, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodySmall) }
+
         if (providers.isEmpty()) {
-            Text("هنوز Providerی اضافه نشده است. ابتدا یک اتصال بساز.")
+            Card(Modifier.fillMaxWidth()) { Text("هنوز Providerی ثبت نشده است.", Modifier.padding(18.dp)) }
         } else {
             LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 items(providers, key = { it.id }) { provider ->
                     Card(Modifier.fillMaxWidth()) {
-                        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Text(provider.name, style = MaterialTheme.typography.titleMedium)
-                            Text(provider.baseUrl, style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            Text("${provider.models.size} مدل")
+                        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                Column(Modifier.weight(1f)) {
+                                    Text(provider.name, style = MaterialTheme.typography.titleMedium)
+                                    Text(provider.baseUrl, style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+                                Text(provider.models.size.toString() + " مدل", color = MaterialTheme.colorScheme.primary)
+                            }
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                OutlinedButton(
+                                    enabled = discoveringId == null && provider.apiKey.isNotBlank(),
+                                    onClick = {
+                                        discoveringId = provider.id
+                                        feedback = null
+                                        scope.launch {
+                                            try {
+                                                val found = aiClient.discoverModels(provider)
+                                                val merged = (provider.models + found).distinctBy { it.modelId }
+                                                onChanged(providers.map { p ->
+                                                    if (p.id == provider.id) p.copy(
+                                                        models = merged,
+                                                        selectedModelId = p.selectedModelId ?: merged.firstOrNull()?.id
+                                                    ) else p
+                                                })
+                                                feedback = found.size.toString() + " مدل از " + provider.name + " شناسایی شد."
+                                            } catch (e: Exception) {
+                                                feedback = e.message ?: "دریافت مدل‌ها ناموفق بود."
+                                            } finally { discoveringId = null }
+                                        }
+                                    }
+                                ) {
+                                    if (discoveringId == provider.id) CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
+                                    else Text("خواندن مدل‌ها")
+                                }
+                                OutlinedButton(onClick = { modelProviderId = provider.id; editingModel = null }) {
+                                    Text("مدل سفارشی +")
+                                }
+                            }
                             provider.models.forEach { model ->
                                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                                     Column(Modifier.weight(1f)) {
-                                        Text(model.name)
-                                        Text(model.modelId, style = MaterialTheme.typography.bodySmall)
+                                        Text(model.name, style = MaterialTheme.typography.bodyMedium)
+                                        Text(model.modelId, style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant)
                                     }
                                     TextButton(onClick = { modelProviderId = provider.id; editingModel = model }) { Text("ویرایش") }
                                     TextButton(onClick = {
@@ -92,10 +136,9 @@ private fun AiProvidersScreen(
                                     }) { Text("حذف") }
                                 }
                             }
-                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                OutlinedButton(onClick = { modelProviderId = provider.id; editingModel = null }) { Text("افزودن مدل") }
-                                OutlinedButton(onClick = { editingProvider = provider; addingProvider = true }) { Text("ویرایش Provider") }
-                                TextButton(onClick = { onChanged(providers.filterNot { it.id == provider.id }) }) { Text("حذف") }
+                            Row {
+                                TextButton(onClick = { editingProvider = provider; addingProvider = true }) { Text("ویرایش اتصال") }
+                                TextButton(onClick = { onChanged(providers.filterNot { it.id == provider.id }) }) { Text("حذف Provider") }
                             }
                         }
                     }
@@ -104,25 +147,20 @@ private fun AiProvidersScreen(
         }
     }
 
-    if (addingProvider) ProviderDialog(
-        initial = editingProvider,
-        onDismiss = { addingProvider = false },
-        onSave = { value ->
-            onChanged(if (editingProvider == null) providers + value
-                else providers.map { if (it.id == value.id) value else it })
-            addingProvider = false
-        }
-    )
-    modelProviderId?.let { providerId ->
-        val provider = providers.firstOrNull { it.id == providerId }
-        if (provider != null) ModelDialog(editingModel, { modelProviderId = null; editingModel = null }) { model ->
+    if (addingProvider) ProviderDialog(editingProvider, { addingProvider = false }) { value ->
+        onChanged(if (editingProvider == null) providers + value else providers.map { if (it.id == value.id) value else it })
+        addingProvider = false
+    }
+    modelProviderId?.let { id ->
+        if (providers.any { it.id == id }) ModelDialog(editingModel, { modelProviderId = null; editingModel = null }) { model ->
             onChanged(providers.map { p ->
-                if (p.id != providerId) p else p.copy(
+                if (p.id != id) p else p.copy(
                     models = if (editingModel == null) p.models + model else p.models.map { if (it.id == model.id) model else it },
                     selectedModelId = p.selectedModelId ?: model.id
                 )
             })
-            modelProviderId = null; editingModel = null
+            modelProviderId = null
+            editingModel = null
         }
     }
 }
@@ -132,31 +170,49 @@ private fun ProviderDialog(initial: AiProvider?, onDismiss: () -> Unit, onSave: 
     var name by remember(initial) { mutableStateOf(initial?.name.orEmpty()) }
     var url by remember(initial) { mutableStateOf(initial?.baseUrl.orEmpty()) }
     var key by remember(initial) { mutableStateOf(initial?.apiKey.orEmpty()) }
-    AlertDialog(onDismissRequest = onDismiss, title = { Text(if (initial == null) "افزودن Provider" else "ویرایش Provider") },
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(if (initial == null) "افزودن Provider" else "ویرایش Provider") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(name, { name = it }, label = { Text("نام Provider") }, singleLine = true)
-                OutlinedTextField(url, { url = it }, label = { Text("Base URL") }, singleLine = true)
+                OutlinedTextField(name, { name = it }, label = { Text("نام سرویس") }, singleLine = true)
+                OutlinedTextField(url, { url = it }, label = { Text("Base URL؛ مانند https://api.example.com/v1") }, singleLine = true)
                 OutlinedTextField(key, { key = it }, label = { Text("API Key") }, singleLine = true)
             }
         },
-        confirmButton = { TextButton(enabled = name.isNotBlank() && url.startsWith("https://") && key.isNotBlank(),
-            onClick = { onSave(AiProvider(initial?.id ?: UUID.randomUUID().toString(), name.trim(), url.trim(), key, initial?.models ?: emptyList(), initial?.selectedModelId)) }) { Text("ذخیره") } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("انصراف") } })
+        confirmButton = {
+            TextButton(
+                enabled = name.isNotBlank() && (url.startsWith("https://") || url.startsWith("http://")) && key.isNotBlank(),
+                onClick = {
+                    onSave(AiProvider(
+                        initial?.id ?: UUID.randomUUID().toString(), name.trim(), url.trim().trimEnd('/'),
+                        key.trim(), initial?.models ?: emptyList(), initial?.selectedModelId
+                    ))
+                }
+            ) { Text("ذخیره") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("انصراف") } }
+    )
 }
 
 @Composable
 private fun ModelDialog(initial: AiModel?, onDismiss: () -> Unit, onSave: (AiModel) -> Unit) {
     var name by remember(initial) { mutableStateOf(initial?.name.orEmpty()) }
     var modelId by remember(initial) { mutableStateOf(initial?.modelId.orEmpty()) }
-    AlertDialog(onDismissRequest = onDismiss, title = { Text(if (initial == null) "افزودن مدل" else "ویرایش مدل") },
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(if (initial == null) "افزودن مدل سفارشی" else "ویرایش مدل") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(name, { name = it }, label = { Text("نام نمایشی مدل") }, singleLine = true)
                 OutlinedTextField(modelId, { modelId = it }, label = { Text("شناسه دقیق مدل در API") }, singleLine = true)
             }
         },
-        confirmButton = { TextButton(enabled = name.isNotBlank() && modelId.isNotBlank(),
-            onClick = { onSave(AiModel(initial?.id ?: UUID.randomUUID().toString(), name.trim(), modelId.trim())) }) { Text("ذخیره مدل") } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("انصراف") } })
+        confirmButton = {
+            TextButton(enabled = name.isNotBlank() && modelId.isNotBlank(), onClick = {
+                onSave(AiModel(initial?.id ?: UUID.randomUUID().toString(), name.trim(), modelId.trim()))
+            }) { Text("ذخیره مدل") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("انصراف") } }
+    )
 }
