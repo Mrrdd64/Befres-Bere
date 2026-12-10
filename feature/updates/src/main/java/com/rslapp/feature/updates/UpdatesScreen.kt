@@ -86,7 +86,7 @@ private object UpdateService {
         val releaseJson = if (config.channel.equals("beta", true)) {
             val releases = JSONArray(getText("$base?per_page=20"))
             (0 until releases.length()).map { releases.getJSONObject(it) }
-                .firstOrNull { !it.optBoolean("draft", true) }
+                .firstOrNull { !it.optBoolean("draft", true) && it.optBoolean("prerelease", false) }
                 ?: throw IOException("نسخه‌ای برای کانال آزمایشی منتشر نشده است.")
         } else {
             getJson("$base/latest")
@@ -343,6 +343,16 @@ fun UpdatesScreen(config: UpdateConfig) {
         }
     }
 
+    val installPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) {
+        if (Build.VERSION.SDK_INT < 26 || context.packageManager.canRequestPackageInstalls()) {
+            status = "اجازه نصب فعال شد؛ اکنون نصب را انتخاب کن."
+        } else {
+            status = "اجازه نصب هنوز فعال نشده است."
+        }
+    }
+
     fun install() {
         val apk = downloadedApk ?: return
         if (Build.VERSION.SDK_INT >= 26 && !context.packageManager.canRequestPackageInstalls()) {
@@ -363,16 +373,6 @@ fun UpdatesScreen(config: UpdateConfig) {
             context.startActivity(intent)
         } catch (error: Exception) {
             status = error.message ?: "بازکردن نصب‌کننده اندروید ممکن نشد."
-        }
-    }
-
-    val installPermissionLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.StartActivityForResult()
-    ) {
-        if (Build.VERSION.SDK_INT < 26 || context.packageManager.canRequestPackageInstalls()) {
-            status = "اجازه نصب فعال شد؛ اکنون نصب را انتخاب کن."
-        } else {
-            status = "اجازه نصب هنوز فعال نشده است."
         }
     }
 

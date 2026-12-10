@@ -18,6 +18,7 @@ android {
         buildConfigField("String", "UPDATE_GITHUB_OWNER", "\"$updateOwner\"")
         buildConfigField("String", "UPDATE_GITHUB_REPOSITORY", "\"$updateRepository\"")
         buildConfigField("String", "UPDATE_CHANNEL", "\"$updateChannel\"")
+        manifestPlaceholders["appLabel"] = productName
     }
     signingConfigs {
         create("release") {
