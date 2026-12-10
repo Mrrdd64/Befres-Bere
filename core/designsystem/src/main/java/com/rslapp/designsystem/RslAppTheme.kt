@@ -6,35 +6,37 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 
-private val ElectricBlue = Color(0xFF2563EB)
+private val BrandBlue = Color(0xFF315FE8)
+
 private val LightColors = lightColorScheme(
-    primary = ElectricBlue,
+    primary = BrandBlue,
     onPrimary = Color.White,
-    primaryContainer = Color(0xFFDBEAFE),
-    onPrimaryContainer = Color(0xFF102B63),
-    secondary = Color(0xFF475569),
+    primaryContainer = Color(0xFFE7EDFF),
+    onPrimaryContainer = Color(0xFF183477),
+    secondary = Color(0xFF596579),
     onSecondary = Color.White,
-    background = Color(0xFFF6F8FC),
-    onBackground = Color(0xFF101828),
+    background = Color(0xFFF4F6FA),
+    onBackground = Color(0xFF172033),
     surface = Color(0xFFFFFFFF),
-    onSurface = Color(0xFF101828),
-    surfaceVariant = Color(0xFFE9EEF7),
-    onSurfaceVariant = Color(0xFF526078),
-    outline = Color(0xFFD5DCE8)
+    onSurface = Color(0xFF172033),
+    surfaceVariant = Color(0xFFEBEFF5),
+    onSurfaceVariant = Color(0xFF68758A),
+    outline = Color(0xFFDCE2EC)
 )
 
 private val DarkColors = darkColorScheme(
-    primary = Color(0xFF82A9FF),
-    onPrimary = Color(0xFF06245F),
-    primaryContainer = Color(0xFF173B80),
-    onPrimaryContainer = Color(0xFFDCE7FF),
-    secondary = Color(0xFFB7C4DA),
-    background = Color(0xFF0B1020),
-    surface = Color(0xFF121A2B),
-    surfaceVariant = Color(0xFF202B40),
-    onSurface = Color(0xFFE8EDF7),
-    onSurfaceVariant = Color(0xFFB4C0D4),
-    outline = Color(0xFF34425B)
+    primary = Color(0xFF8BA8FF),
+    onPrimary = Color(0xFF10275C),
+    primaryContainer = Color(0xFF263F78),
+    onPrimaryContainer = Color(0xFFE2E9FF),
+    secondary = Color(0xFFB7C2D6),
+    onSecondary = Color(0xFF263246),
+    background = Color(0xFF0D1422),
+    surface = Color(0xFF151F30),
+    surfaceVariant = Color(0xFF202C40),
+    onSurface = Color(0xFFEEF2FA),
+    onSurfaceVariant = Color(0xFFABB7CA),
+    outline = Color(0xFF344157)
 )
 
 @Composable
