@@ -32,4 +32,4 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/MODULE_CONTRACT.md](docs
 Android Studio compatible with AGP 9.5.x, JDK 17, Android SDK 37 and Gradle 9.6.0. Minimum Android version is 8.0 (API 26).
 
 ## Product fork rules
-Set `APP_ID` and `PRODUCT_NAME`, and use a unique application ID, app name, icon and signing key for each product. Runtime module toggles hide features in navigation; compile-time module exclusion is still a separate pending milestone. Keep credentials out of source control. Feature code is compiled into the APK; runtime activation is not a dynamic code loader or security sandbox.
+Set `APP_ID` and `PRODUCT_NAME`, and use a unique application ID, app name, icon and signing key for each product. Runtime toggles hide included features. Compile-time selection uses the Gradle property `PRODUCT_MODULES`; omitted feature modules are excluded from the APK. Keep credentials out of source control. Example: `PRODUCT_MODULES=home,settings` builds without the AI and Updates feature modules. `home` is always included. Runtime activation is not a dynamic code loader or security sandbox.

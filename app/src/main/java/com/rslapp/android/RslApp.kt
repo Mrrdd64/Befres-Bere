@@ -16,12 +16,6 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.rslapp.core.aiapi.AiClient
 import com.rslapp.core.aiapi.AiProvider
-import com.rslapp.feature.ai.AiChatScreen
-import com.rslapp.feature.ai.AiModuleScreen
-import com.rslapp.feature.home.HomeScreen
-import com.rslapp.feature.settings.SettingsScreen
-import com.rslapp.feature.updates.UpdateConfig
-import com.rslapp.feature.updates.UpdatesScreen
 import kotlinx.coroutines.launch
 import com.rslapp.core.moduleapi.AppModule
 import com.rslapp.core.moduleapi.ModuleMetadata
@@ -54,15 +48,6 @@ fun RslApp(
         var selected by rememberSaveable { mutableStateOf(Destination.HOME) }
         val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
         val scope = rememberCoroutineScope()
-        val updateConfig = remember {
-            UpdateConfig(
-                owner = BuildConfig.UPDATE_GITHUB_OWNER,
-                repository = BuildConfig.UPDATE_GITHUB_REPOSITORY,
-                productName = BuildConfig.PRODUCT_NAME,
-                channel = BuildConfig.UPDATE_CHANNEL
-            )
-        }
-
         val moduleCatalog = remember {
             ModuleCatalog(productModuleOptions.map { option ->
                 ShellModule(ModuleMetadata(
@@ -204,7 +189,7 @@ fun RslApp(
                         .padding(horizontal = 20.dp)
                 ) {
                     when (selected) {
-                        Destination.HOME -> HomeScreen(
+                        Destination.HOME -> ProductHomeScreen(
                             onOpenAi = { if ("ai" in resolvedEnabledIds) selected = Destination.AI },
                             onOpenUpdates = { if ("updates" in resolvedEnabledIds) selected = Destination.UPDATES },
                             onOpenSettings = { if ("settings" in resolvedEnabledIds) selected = Destination.SETTINGS },
@@ -213,11 +198,11 @@ fun RslApp(
                             showUpdates = "updates" in resolvedEnabledIds,
                             showSettings = "settings" in resolvedEnabledIds
                         )
-                        Destination.AI -> AiModuleScreen(aiProviders, onAiProvidersChanged, aiClient) {
-                            AiChatScreen(aiClient, aiProviders)
+                        Destination.AI -> ProductAiScreen(aiProviders, onAiProvidersChanged, aiClient) {
+                            ProductAiChatScreen(aiClient, aiProviders)
                         }
-                        Destination.UPDATES -> UpdatesScreen(updateConfig)
-                        Destination.SETTINGS -> SettingsScreen(themeMode, onThemeModeChange)
+                        Destination.UPDATES -> ProductUpdatesScreen(BuildConfig.UPDATE_GITHUB_OWNER, BuildConfig.UPDATE_GITHUB_REPOSITORY, BuildConfig.PRODUCT_NAME, BuildConfig.UPDATE_CHANNEL)
+                        Destination.SETTINGS -> ProductSettingsScreen(themeMode, onThemeModeChange)
                         Destination.MODULES -> ModuleManagerScreen(enabledModuleIds, onEnabledModuleIdsChanged)
                     }
                 }
