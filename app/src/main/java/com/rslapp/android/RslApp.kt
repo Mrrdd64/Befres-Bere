@@ -18,6 +18,7 @@ import com.rslapp.feature.ai.AiChatScreen
 import com.rslapp.feature.ai.AiModuleScreen
 import com.rslapp.feature.home.HomeScreen
 import com.rslapp.feature.settings.SettingsScreen
+import com.rslapp.feature.updates.UpdateConfig
 import com.rslapp.feature.updates.UpdatesScreen
 import kotlinx.coroutines.launch
 
@@ -41,6 +42,14 @@ fun RslApp(
         var selected by rememberSaveable { mutableStateOf(Destination.HOME) }
         val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
         val scope = rememberCoroutineScope()
+        val updateConfig = remember {
+            UpdateConfig(
+                owner = BuildConfig.UPDATE_GITHUB_OWNER,
+                repository = BuildConfig.UPDATE_GITHUB_REPOSITORY,
+                productName = BuildConfig.PRODUCT_NAME,
+                channel = BuildConfig.UPDATE_CHANNEL
+            )
+        }
 
         ModalNavigationDrawer(
             drawerState = drawerState,
@@ -68,7 +77,7 @@ fun RslApp(
                             }
                             Spacer(Modifier.width(12.dp))
                             Column {
-                                Text("RSLAPP", style = MaterialTheme.typography.titleLarge,
+                                Text(BuildConfig.PRODUCT_NAME, style = MaterialTheme.typography.titleLarge,
                                     fontWeight = FontWeight.Bold)
                                 Text("فضای کاری هوشمند", style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -98,7 +107,7 @@ fun RslApp(
                         }
                         Spacer(Modifier.weight(1f))
                         HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.45f))
-                        Text("نسخه 0.2.0", modifier = Modifier.padding(top = 12.dp, bottom = 8.dp),
+                        Text("نسخه ${BuildConfig.VERSION_NAME}", modifier = Modifier.padding(top = 12.dp, bottom = 8.dp),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
@@ -111,7 +120,7 @@ fun RslApp(
                     TopAppBar(
                         title = {
                             Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                                Text("RSLAPP", style = MaterialTheme.typography.titleLarge,
+                                Text(BuildConfig.PRODUCT_NAME, style = MaterialTheme.typography.titleLarge,
                                     fontWeight = FontWeight.Bold)
                                 Text(selected.title, style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -156,7 +165,7 @@ fun RslApp(
                         Destination.AI -> AiModuleScreen(aiProviders, onAiProvidersChanged) {
                             AiChatScreen(aiClient, aiProviders)
                         }
-                        Destination.UPDATES -> UpdatesScreen()
+                        Destination.UPDATES -> UpdatesScreen(updateConfig)
                         Destination.SETTINGS -> SettingsScreen(themeMode, onThemeModeChange)
                     }
                 }
