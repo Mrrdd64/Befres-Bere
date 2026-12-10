@@ -9,6 +9,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import com.rslapp.core.aiapi.*
 import kotlinx.coroutines.launch
 import java.util.UUID
@@ -175,6 +177,7 @@ private fun ProviderDialog(initial: AiProvider?, onDismiss: () -> Unit, onSave: 
     var name by remember(initial) { mutableStateOf(initial?.name.orEmpty()) }
     var url by remember(initial) { mutableStateOf(initial?.baseUrl.orEmpty()) }
     var key by remember(initial) { mutableStateOf(initial?.apiKey.orEmpty()) }
+    var showApiKey by remember(initial) { mutableStateOf(false) }
     var protocol by remember(initial) { mutableStateOf(initial?.protocol ?: AiProtocol.OPENAI_CHAT_COMPLETIONS) }
     var protocolMenu by remember { mutableStateOf(false) }
     var presetMenu by remember { mutableStateOf(false) }
@@ -207,7 +210,18 @@ private fun ProviderDialog(initial: AiProvider?, onDismiss: () -> Unit, onSave: 
                 }
                 OutlinedTextField(name, { name = it }, label = { Text("نام سرویس") }, singleLine = true)
                 OutlinedTextField(url, { url = it }, label = { Text("Base URL") }, singleLine = true)
-                OutlinedTextField(key, { key = it }, label = { Text("API Key") }, singleLine = true)
+                OutlinedTextField(
+                    value = key,
+                    onValueChange = { key = it },
+                    label = { Text("API Key") },
+                    singleLine = true,
+                    visualTransformation = if (showApiKey) VisualTransformation.None else PasswordVisualTransformation(),
+                    trailingIcon = {
+                        TextButton(onClick = { showApiKey = !showApiKey }) {
+                            Text(if (showApiKey) "پنهان" else "نمایش")
+                        }
+                    }
+                )
                 Box {
                     OutlinedButton(onClick = { protocolMenu = true }, modifier = Modifier.fillMaxWidth()) {
                         Text("پروتکل: " + when (protocol) {
@@ -226,7 +240,7 @@ private fun ProviderDialog(initial: AiProvider?, onDismiss: () -> Unit, onSave: 
         },
         confirmButton = {
             TextButton(
-                enabled = name.isNotBlank() && (url.startsWith("https://") || url.startsWith("http://")) && key.isNotBlank(),
+                enabled = name.isNotBlank() && url.trim().startsWith("https://", ignoreCase = true) && key.isNotBlank(),
                 onClick = {
                     onSave(AiProvider(
                         initial?.id ?: UUID.randomUUID().toString(), name.trim(), url.trim().trimEnd('/'),

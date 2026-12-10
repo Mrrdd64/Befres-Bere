@@ -38,8 +38,8 @@ android {
         applicationId = productApplicationId
         minSdk = 26
         targetSdk = 36
-        versionCode = 6
-        versionName = "0.6.0"
+        versionCode = 7
+        versionName = "0.7.0"
         buildConfigField("String", "PRODUCT_NAME", "\"$productName\"")
         buildConfigField("String", "BRAND_PRIMARY_COLOR", "\"$brandPrimaryColor\"")
         buildConfigField("String", "UPDATE_GITHUB_OWNER", "\"$updateOwner\"")
