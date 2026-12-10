@@ -1,14 +1,35 @@
+import java.util.Properties
+
 plugins { alias(libs.plugins.android.application); alias(libs.plugins.kotlin.compose) }
 
-val productName = providers.gradleProperty("PRODUCT_NAME").orElse("RSLAPP").get()
-val productApplicationId = providers.gradleProperty("APP_ID").orElse("com.rslapp").get()
-val updateOwner = providers.gradleProperty("UPDATE_GITHUB_OWNER").orElse("Mrrdd64").get()
-val updateRepository = providers.gradleProperty("UPDATE_GITHUB_REPOSITORY").orElse("RSLapp").get()
-val updateChannel = providers.gradleProperty("UPDATE_CHANNEL").orElse("stable").get()
-val selectedModules = providers.gradleProperty("PRODUCT_MODULES")
-    .orElse("home,ai,updates,settings").get()
+val productConfig = Properties().apply {
+    val configFile = rootProject.file("product/app-config/product.properties")
+    if (configFile.isFile) configFile.inputStream().use { load(it) }
+}
+fun productValue(gradleKey: String, configKey: String, defaultValue: String): String =
+    providers.gradleProperty(gradleKey).orElse(productConfig.getProperty(configKey) ?: defaultValue).get()
+
+val productName = productValue("PRODUCT_NAME", "product.name", "RSLAPP")
+val productApplicationId = productValue("APP_ID", "product.applicationId", "com.rslapp")
+val brandPrimaryColor = productValue("BRAND_PRIMARY_COLOR", "product.brand.primary", "#315FE8")
+val updateOwner = productValue("UPDATE_GITHUB_OWNER", "product.update.owner", "Mrrdd64")
+val updateRepository = productValue("UPDATE_GITHUB_REPOSITORY", "product.update.repository", "RSLapp")
+val updateChannel = productValue("UPDATE_CHANNEL", "product.update.channel", "stable")
+val selectedModules = productValue("PRODUCT_MODULES", "product.modules", "home,ai,updates,settings")
     .split(",").map { it.trim().lowercase() }.filter { it.isNotBlank() }.toSet() + "home"
-require(selectedModules.all { it in setOf("home", "ai", "updates", "settings") }) { "Unknown PRODUCT_MODULES entry. Allowed: home, ai, updates, settings." }
+val allowedModules = setOf("home", "ai", "updates", "settings")
+require(selectedModules.all { it in allowedModules }) {
+    "Unknown PRODUCT_MODULES entry. Allowed: ${allowedModules.joinToString()}."
+}
+require(productApplicationId.matches(Regex("[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*)+"))) {
+    "APP_ID must be a valid, fully-qualified Android application ID."
+}
+require(brandPrimaryColor.matches(Regex("#[0-9A-Fa-f]{6}|#[0-9A-Fa-f]{8}"))) {
+    "product.brand.primary must be #RRGGBB or #AARRGGBB."
+}
+require(updateChannel in setOf("stable", "beta")) {
+    "product.update.channel must be stable or beta."
+}
 
 android {
     namespace = "com.rslapp.android"
@@ -20,6 +41,7 @@ android {
         versionCode = 6
         versionName = "0.6.0"
         buildConfigField("String", "PRODUCT_NAME", "\"$productName\"")
+        buildConfigField("String", "BRAND_PRIMARY_COLOR", "\"$brandPrimaryColor\"")
         buildConfigField("String", "UPDATE_GITHUB_OWNER", "\"$updateOwner\"")
         buildConfigField("String", "UPDATE_GITHUB_REPOSITORY", "\"$updateRepository\"")
         buildConfigField("String", "UPDATE_CHANNEL", "\"$updateChannel\"")
@@ -125,6 +147,7 @@ abstract class GenerateProductFeaturesTask : org.gradle.api.DefaultTask() {
 }
 
 val productModules = selectedModules
+
 val generateProductFeatures = tasks.register(
     "generateProductFeatures",
     GenerateProductFeaturesTask::class.java
