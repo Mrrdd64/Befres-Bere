@@ -36,4 +36,4 @@ jobs:
       - name: Build debug APK
         run: gradle :app:assembleDebug
       - name: Run unit tests
-        run: gradle test
+        run: gradle :app:testDebugUnitTest

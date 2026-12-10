@@ -16,8 +16,9 @@ RSLAPP is a modular Android application platform. The base application owns star
 - Minimum Android API: 26 (Android 8.0).
 - Compile/target SDK: 36.
 - Java toolchain: 17.
-- Android Gradle Plugin: 9.5.0.
+- Android Gradle Plugin: 9.5.3.
 - Gradle: 9.6.0.
+- AndroidX Activity Compose: 1.13.0.
 
 ## Release and update safety
 The application ID is `com.rslapp`. It must remain stable after the first release. Release APKs must always be signed with the same protected signing key, and `versionCode` must increase for every release. Never commit keystore files or signing passwords.
