@@ -71,13 +71,20 @@ jobs:
         run: ./gradlew :app:assembleRelease
 
       - name: Prepare release assets and update manifest
+        id: prepare_assets
         env:
           RELEASE_TAG: ${{ github.ref_name }}
         run: |
           VERSION_NAME=$(grep -oP 'versionName = "\K[^"]+' app/build.gradle.kts)
           VERSION_CODE=$(grep -oP 'versionCode = \K[0-9]+' app/build.gradle.kts)
           PRODUCT_NAME=$(grep -oP '^PRODUCT_NAME=\K.*' gradle.properties)
+          UPDATE_CHANNEL=$(grep -oP '^UPDATE_CHANNEL=\K.*' gradle.properties)
           test -n "$PRODUCT_NAME" || (echo "PRODUCT_NAME is missing in gradle.properties" && exit 1)
+          case "$UPDATE_CHANNEL" in
+            stable) echo "is_prerelease=false" >> "$GITHUB_OUTPUT" ;;
+            beta) echo "is_prerelease=true" >> "$GITHUB_OUTPUT" ;;
+            *) echo "UPDATE_CHANNEL must be stable or beta" && exit 1 ;;
+          esac
           APK_NAME="${PRODUCT_NAME}-${RELEASE_TAG}.apk"
           mkdir -p release-assets
           cp app/build/outputs/apk/release/app-release.apk "release-assets/$APK_NAME"
@@ -101,6 +108,7 @@ jobs:
         with:
           name: ${{ github.ref_name }}
           generate_release_notes: true
+          prerelease: ${{ steps.prepare_assets.outputs.is_prerelease }}
           files: |
             release-assets/*.apk
             release-assets/update.json
