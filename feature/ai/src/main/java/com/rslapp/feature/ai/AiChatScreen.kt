@@ -4,6 +4,15 @@ import android.content.Context
 import android.net.Uri
 import android.provider.OpenableColumns
 import android.util.Base64
+import android.security.keystore.KeyGenParameterSpec
+import android.security.keystore.KeyProperties
+import java.security.KeyStore
+import javax.crypto.Cipher
+import javax.crypto.KeyGenerator
+import javax.crypto.SecretKey
+import javax.crypto.spec.GCMParameterSpec
+import org.json.JSONArray
+import org.json.JSONObject
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
@@ -35,6 +44,12 @@ fun AiChatScreen(client: AiClient, providers: List<AiProvider>) {
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     val messages = remember { mutableStateListOf<AiMessage>() }
+    var historyLoaded by remember { mutableStateOf(false) }
+    LaunchedEffect(context) {
+        val restored = withContext(Dispatchers.IO) { loadChatHistory(context) }
+        messages.addAll(restored)
+        historyLoaded = true
+    }
     val pending = remember { mutableStateListOf<AiAttachment>() }
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
@@ -49,9 +64,10 @@ fun AiChatScreen(client: AiClient, providers: List<AiProvider>) {
     }
 
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             var providerMenu by remember { mutableStateOf(false) }
             var modelMenu by remember { mutableStateOf(false) }
+            var showClearHistory by remember { mutableStateOf(false) }
             Box(Modifier.weight(1f)) {
                 OutlinedButton(onClick = { providerMenu = true }, modifier = Modifier.fillMaxWidth()) {
                     Text(provider?.name ?: "انتخاب Provider", maxLines = 1)
@@ -132,7 +148,7 @@ fun AiChatScreen(client: AiClient, providers: List<AiProvider>) {
                         horizontalArrangement = Arrangement.SpaceBetween) {
                         TextButton(onClick = { picker.launch(arrayOf("*/*")) }, enabled = !busy) { Text("＋ پیوست") }
                         Button(
-                            enabled = !busy && (prompt.isNotBlank() || pending.isNotEmpty()) && provider != null && model != null,
+                            enabled = historyLoaded && !busy && (prompt.isNotBlank() || pending.isNotEmpty()) && provider != null && model != null,
                             onClick = {
                                 val activeProvider = provider ?: return@Button
                                 val activeModel = model ?: return@Button
@@ -144,7 +160,7 @@ fun AiChatScreen(client: AiClient, providers: List<AiProvider>) {
                                 scope.launch {
                                     try {
                                         val response = client.complete(activeProvider, activeModel, messages.toList())
-                                        messages.add(AiMessage("assistant", response.content))
+                                        messages.add(AiMessage("assistant", response.content))\n                                        withContext(Dispatchers.IO) { saveChatHistory(context, messages.toList()) }
                                     } catch (e: Exception) {
                                         error = e.message ?: "ارتباط با سرویس ناموفق بود."
                                     } finally { busy = false }
@@ -184,4 +200,68 @@ private suspend fun readAttachment(context: Context, uri: Uri): AiAttachment = w
             AiAttachment(name, mime, textContent = String(bytes, Charsets.UTF_8))
         else -> throw IllegalArgumentException("فعلاً تصویر و فایل‌های متنی پشتیبانی می‌شوند؛ فایل " + name + " از نوع " + mime + " قابل استخراج نیست.")
     }
+}
+
+
+/**
+ * Encrypted local chat transcript. Binary attachment payloads are intentionally not
+ * persisted; only their names and extracted text are retained to keep storage bounded.
+ */
+private fun saveChatHistory(context: Context, messages: List<AiMessage>) {
+    val array = JSONArray()
+    messages.takeLast(100).forEach { message ->
+        array.put(JSONObject().apply {
+            put("role", message.role)
+            put("content", message.content)
+            put("attachments", JSONArray().apply {
+                message.attachments.forEach { attachment ->
+                    put(JSONObject().put("name", attachment.name).put("mimeType", attachment.mimeType)
+                        .put("textContent", attachment.textContent ?: "[محتوای فایل باینری در تاریخچه ذخیره نشده است]"))
+                }
+            })
+        })
+    }
+    val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+    cipher.init(Cipher.ENCRYPT_MODE, chatHistoryKey())
+    val encrypted = cipher.doFinal(array.toString().toByteArray(Charsets.UTF_8))
+    context.getSharedPreferences("rslapp_ai_chat", Context.MODE_PRIVATE).edit()
+        .putString("iv", Base64.encodeToString(cipher.iv, Base64.NO_WRAP))
+        .putString("data", Base64.encodeToString(encrypted, Base64.NO_WRAP)).apply()
+}
+
+private fun loadChatHistory(context: Context): List<AiMessage> {
+    val prefs = context.getSharedPreferences("rslapp_ai_chat", Context.MODE_PRIVATE)
+    val iv = prefs.getString("iv", null) ?: return emptyList()
+    val data = prefs.getString("data", null) ?: return emptyList()
+    return runCatching {
+        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+        cipher.init(Cipher.DECRYPT_MODE, chatHistoryKey(), GCMParameterSpec(128, Base64.decode(iv, Base64.NO_WRAP)))
+        val array = JSONArray(String(cipher.doFinal(Base64.decode(data, Base64.NO_WRAP)), Charsets.UTF_8))
+        (0 until array.length()).map { i ->
+            val item = array.getJSONObject(i)
+            val attachmentArray = item.optJSONArray("attachments") ?: JSONArray()
+            val attachments = (0 until attachmentArray.length()).map { j ->
+                val attachment = attachmentArray.getJSONObject(j)
+                AiAttachment(attachment.getString("name"), attachment.getString("mimeType"),
+                    textContent = attachment.optString("textContent").takeIf { it.isNotBlank() })
+            }
+            AiMessage(item.getString("role"), item.optString("content"), attachments)
+        }
+    }.getOrDefault(emptyList())
+}
+
+private fun clearChatHistory(context: Context) {
+    context.getSharedPreferences("rslapp_ai_chat", Context.MODE_PRIVATE).edit().clear().apply()
+}
+
+private fun chatHistoryKey(): SecretKey {
+    val store = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
+    (store.getKey("rslapp.ai.chat.history.v1", null) as? SecretKey)?.let { return it }
+    val generator = KeyGenerator.getInstance("AES", "AndroidKeyStore")
+    generator.init(KeyGenParameterSpec.Builder("rslapp.ai.chat.history.v1",
+        KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
+        .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
+        .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
+        .setRandomizedEncryptionRequired(true).build())
+    return generator.generateKey()
 }
