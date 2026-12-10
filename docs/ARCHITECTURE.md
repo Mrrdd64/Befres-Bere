@@ -14,7 +14,7 @@ RSLAPP is a reusable modular Android foundation for independent products. A fork
 - `:feature:home`, `:feature:settings`, `:feature:updates`: product shell features.
 
 ## Module behavior
-The in-app Module Manager persists enabled feature IDs and controls navigation visibility. The module catalog validates IDs and dependencies. Runtime disabling hides a module and prevents navigation to it; it does not remove its compiled code from the APK. Build-time module selection and generated feature registration remain a separate required step before claiming full compile-time modularity.
+The in-app Module Manager persists enabled feature IDs and controls navigation visibility. The module catalog validates IDs and dependencies. Runtime disabling hides a module and prevents navigation to it; it does not remove its compiled code from the APK. Build-time module selection is controlled by `PRODUCT_MODULES`; Gradle includes only selected feature projects and generates matching wrappers and module registration. CI tests both the full and minimal product configurations.
 
 ## Product identity
 Set `PRODUCT_NAME`, `APP_ID`, `UPDATE_GITHUB_OWNER`, `UPDATE_GITHUB_REPOSITORY` and `UPDATE_CHANNEL` in the product's Gradle properties. Every fork must own a unique application ID, launcher branding and release signing key. Keep the application ID and signing key stable after the first public release.

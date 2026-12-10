@@ -9,20 +9,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 
-internal data class ProductModuleOption(
-    val id: String,
-    val title: String,
-    val description: String,
-    val required: Boolean = false
-)
-
-internal val productModuleOptions = listOf(
-    ProductModuleOption("home", "خانه", "صفحه اصلی و نقطه ورود برنامه", required = true),
-    ProductModuleOption("ai", "هوش مصنوعی", "مدیریت Providerها، مدل‌ها و گفت‌وگو"),
-    ProductModuleOption("updates", "به‌روزرسانی", "دریافت و نصب نسخه‌های جدید"),
-    ProductModuleOption("settings", "تنظیمات", "ظاهر و تنظیمات عمومی برنامه")
-)
-
 @Composable
 internal fun ModuleManagerScreen(
     enabledIds: Set<String>,
@@ -60,7 +46,7 @@ internal fun ModuleManagerScreen(
             }
         }
         Text(
-            "توجه: خاموش‌کردن ماژول، دسترسی و نمایش آن را در این نصب غیرفعال می‌کند. حذف کامل کد از APK در مرحله انتخاب ماژول هنگام Build انجام می‌شود.",
+            "این فهرست فقط ماژول‌هایی را نشان می‌دهد که هنگام ساخت APK انتخاب شده‌اند. برای حذف کد یک قابلیت از APK، مقدار PRODUCT_MODULES را در تنظیمات Build تغییر دهید.",
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
