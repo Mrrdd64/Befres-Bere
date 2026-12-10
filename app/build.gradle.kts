@@ -22,8 +22,8 @@ require(selectedModules.all { it in allowedModules }) {
 require(productApplicationId.matches(Regex("[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*)+"))) {
     "APP_ID must be a valid, fully-qualified Android application ID."
 }
-require(brandPrimaryColor.matches(Regex("#[0-9A-Fa-f]{6}([0-9A-Fa-f]{2})?"))) {
-    "product.brand.primary must be #RRGGBB or #RRGGBBAA."
+require(brandPrimaryColor.matches(Regex("#[0-9A-Fa-f]{6}|#[0-9A-Fa-f]{8}"))) {
+    "product.brand.primary must be #RRGGBB or #AARRGGBB."
 }
 require(updateChannel in setOf("stable", "beta")) {
     "product.update.channel must be stable or beta."
@@ -144,11 +144,13 @@ abstract class GenerateProductFeaturesTask : org.gradle.api.DefaultTask() {
     }
 }
 
+val productModules = selectedModules
+
 val generateProductFeatures = tasks.register(
     "generateProductFeatures",
     GenerateProductFeaturesTask::class.java
 ) {
-    selectedModules.set(selectedModules)
+    selectedModules.set(productModules)
     outputDirectory.set(layout.buildDirectory.dir("generated/source/productFeatures/main"))
 }
 
