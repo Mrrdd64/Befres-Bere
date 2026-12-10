@@ -1,8 +1,8 @@
 [versions]
 agp = "9.5.3"
 kotlin = "2.4.10"
-compose-ui = "1.13.1"
-compose-material3 = "1.5.0"
+compose-ui = "1.12.1"
+compose-material3 = "1.4.0"
 activity-compose = "1.13.0"
 
 [libraries]
