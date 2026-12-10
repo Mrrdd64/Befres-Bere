@@ -17,8 +17,8 @@ android {
         applicationId = productApplicationId
         minSdk = 26
         targetSdk = 36
-        versionCode = 5
-        versionName = "0.5.0"
+        versionCode = 6
+        versionName = "0.6.0"
         buildConfigField("String", "PRODUCT_NAME", "\"$productName\"")
         buildConfigField("String", "UPDATE_GITHUB_OWNER", "\"$updateOwner\"")
         buildConfigField("String", "UPDATE_GITHUB_REPOSITORY", "\"$updateRepository\"")
