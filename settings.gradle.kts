@@ -1,3 +1,5 @@
+import java.util.Properties
+
 pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
 dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
@@ -5,7 +7,7 @@ dependencyResolutionManagement {
 }
 rootProject.name = "RSLAPP"
 
-val productConfig = java.util.Properties().apply {
+val productConfig = Properties().apply {
     val configFile = file("product/app-config/product.properties")
     if (configFile.isFile) configFile.inputStream().use { load(it) }
 }
