@@ -4,7 +4,7 @@ plugins {
 }
 android {
     namespace = "com.rslapp.android"
-    compileSdk = 36
+    compileSdk = 37
     defaultConfig {
         applicationId = "com.rslapp"
         minSdk = 26
