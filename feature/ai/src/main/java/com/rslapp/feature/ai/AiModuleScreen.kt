@@ -184,6 +184,7 @@ private fun ProviderDialog(initial: AiProvider?, onDismiss: () -> Unit, onSave: 
                     DropdownMenu(expanded = presetMenu, onDismissRequest = { presetMenu = false }) {
                         listOf(
                             Triple("OpenAI", "https://api.openai.com/v1", AiProtocol.OPENAI_CHAT_COMPLETIONS),
+                            Triple("APIEx Cloud", "https://apiex.cloud/api/v1", AiProtocol.OPENAI_CHAT_COMPLETIONS),
                             Triple("OpenRouter", "https://openrouter.ai/api/v1", AiProtocol.OPENAI_CHAT_COMPLETIONS),
                             Triple("DeepSeek", "https://api.deepseek.com", AiProtocol.OPENAI_CHAT_COMPLETIONS),
                             Triple("Groq", "https://api.groq.com/openai/v1", AiProtocol.OPENAI_CHAT_COMPLETIONS),

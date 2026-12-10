@@ -70,7 +70,16 @@ class OpenAiCompatibleClient(
             return (0 until items.length()).mapNotNull { i ->
                 val item = items.optJSONObject(i) ?: return@mapNotNull null
                 val id = item.optString("id").takeIf { it.isNotBlank() } ?: return@mapNotNull null
-                AiModel(id, item.optString("name").takeIf { it.isNotBlank() } ?: id, id)
+                val architecture = item.optJSONObject("architecture")
+                val modalities = architecture?.optJSONArray("input_modalities") ?: JSONArray()
+                val supportsVision = (0 until modalities.length()).any { modalities.optString(it).equals("image", true) }
+                val parameters = item.optJSONArray("supported_parameters") ?: JSONArray()
+                val supportsTools = (0 until parameters.length()).any {
+                    parameters.optString(it) in setOf("tools", "tool_choice", "functions", "function_call")
+                }
+                val contextWindow = item.optInt("context_length", -1).takeIf { it > 0 }
+                AiModel(id, item.optString("name").takeIf { it.isNotBlank() } ?: id, id,
+                    supportsVision, supportsTools, contextWindow)
             }.distinctBy { it.modelId }.sortedBy { it.name.lowercase() }
         } finally { connection.disconnect() }
     }

@@ -14,7 +14,7 @@ The AI workspace is split into three layers:
 | Anthropic Messages | `POST /messages` | `GET /models?limit=100` | `x-api-key` + `anthropic-version` |
 | Google Gemini | `POST /models/{model}:generateContent` | `GET /models` (filters for `generateContent`) | API key query parameter |
 
-Provider Base URL is the API root. Presets are included for OpenAI, OpenRouter, DeepSeek, Groq, Together AI, Anthropic and Gemini. Custom OpenAI-compatible endpoints can be added manually. Presets only fill the protocol and endpoint; a valid API key, account access and model availability are still required.
+Provider Base URL is the API root. Presets are included for OpenAI, APIEx Cloud, OpenRouter, DeepSeek, Groq, Together AI, Anthropic and Gemini. APIEx Cloud uses its documented OpenAI-compatible base URL `https://apiex.cloud/api/v1`; its model catalogue can expose input modalities and context length through the model list response. Custom OpenAI-compatible endpoints can be added manually. Presets only fill the protocol and endpoint; a valid API key, account access and model availability are still required.
 
 Model discovery is protocol-specific. If a provider does not expose the relevant endpoint or the account cannot access it, models can be added manually with the exact API model ID. The app does not silently treat Anthropic or Gemini as OpenAI-compatible.
 
@@ -38,7 +38,7 @@ Provider profiles and API keys are encrypted together using AES-GCM with an Andr
 - Chat history is held in memory and is lost when the chat screen/process is reset.
 - Streaming responses are not implemented yet.
 - Function/tool calling and execution are not implemented yet.
-- Capability flags are manual metadata, not verified discovery.
+- Capability flags can be populated from model-list metadata when a provider returns it (for example APIEx Cloud); otherwise they remain manual metadata and are not independently verified.
 - Provider-specific custom headers and OAuth flows are not implemented.
 - Gemini and Anthropic model discovery currently reads the first response page only.
 - OCR and binary Office extraction remain future work.
