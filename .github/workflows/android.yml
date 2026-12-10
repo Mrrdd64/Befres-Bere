@@ -16,9 +16,17 @@ concurrency:
 
 jobs:
   build:
-    name: Build and test
+    name: Build and test (${{ matrix.product }})
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - product: full
+            modules: home,ai,updates,settings
+          - product: minimal
+            modules: home,settings
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -30,10 +38,11 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
       - name: Build debug APK
-        run: ./gradlew :app:assembleDebug
+        run: ./gradlew -PPRODUCT_MODULES="${{ matrix.modules }}" :app:assembleDebug
       - name: Run unit tests
-        run: ./gradlew :app:testDebugUnitTest
+        run: ./gradlew -PPRODUCT_MODULES="${{ matrix.modules }}" :app:testDebugUnitTest
       - name: Upload debug APK
+        if: matrix.product == 'full'
         uses: actions/upload-artifact@v4
         with:
           name: rslapp-debug-apk
