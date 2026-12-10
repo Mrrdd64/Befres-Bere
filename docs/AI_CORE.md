@@ -1,28 +1,48 @@
 # RSLAPP AI Core
 
-The AI workspace has three independent layers:
+The AI workspace is split into three layers:
 
-1. **Provider registry** — multiple provider connections, each with its own Base URL, encrypted API key and model list.
-2. **Model registry** — fetches models from the OpenAI-compatible `GET /models` endpoint; users can also add, rename and remove model IDs manually.
-3. **Chat workspace** — chooses a provider and model per chat. The shared `AiClient` contract is the single entry point for future feature modules.
+1. **Provider registry** — multiple independent provider connections, each with a protocol, API root, encrypted API key and model list.
+2. **Model registry** — automatic discovery where the provider exposes a supported models endpoint, plus manual model IDs and editable capability metadata.
+3. **Chat workspace** — selects a provider and model independently. Future feature modules use the shared `AiClient` contract rather than storing API keys themselves.
 
-## Current transport support
+## Supported API protocols
 
-The current adapter supports OpenAI Chat Completions-compatible services:
-- `POST /chat/completions` for text and image input (image data URLs).
-- `GET /models` for model discovery.
-- Text, Markdown, CSV, JSON, XML, HTML, log and text-based PDF attachments are extracted and included in the prompt.
-- Image attachments are sent as image content parts. The selected model/provider must support vision.
+| Protocol | Request | Model discovery | Authentication |
+|---|---|---|---|
+| OpenAI Chat Completions | `POST /chat/completions` | `GET /models` | Bearer token |
+| Anthropic Messages | `POST /messages` | `GET /models?limit=100` | `x-api-key` + `anthropic-version` |
+| Google Gemini | `POST /models/{model}:generateContent` | `GET /models` (filters for `generateContent`) | API key query parameter |
 
-Model discovery depends on the provider exposing a compatible `/models` endpoint. If a provider hides that endpoint or uses another protocol, users can add model IDs manually. Anthropic Messages, Gemini native APIs, OpenAI Responses, streaming, tool calling, persistent chat history and provider-specific capability detection remain separate adapter milestones; they are not silently treated as OpenAI-compatible.
+Provider Base URL is the API root. Presets are included for OpenAI, APIEx Cloud, OpenRouter, DeepSeek, Groq, Together AI, Anthropic and Gemini. APIEx Cloud uses its documented OpenAI-compatible base URL `https://apiex.cloud/api/v1`; its model catalogue can expose input modalities and context length through the model list response. Custom OpenAI-compatible endpoints can be added manually. Presets only fill the protocol and endpoint; a valid API key, account access and model availability are still required.
+
+Model discovery is protocol-specific. If a provider does not expose the relevant endpoint or the account cannot access it, models can be added manually with the exact API model ID. The app does not silently treat Anthropic or Gemini as OpenAI-compatible.
+
+## Attachments
+
+- Images are encoded and sent using each protocol's native image content format.
+- Text, Markdown, CSV, JSON, XML, HTML and log files are extracted and included as text.
+- Text-based PDFs are extracted with PDFBox Android.
+- Per-file size is limited to 10 MiB.
+- Scanned PDFs require OCR and are not currently extracted.
+- Binary Office documents are not yet parsed.
+
+Image support still depends on the selected model and provider. The model's vision/tools flags are user-editable metadata; they are not yet verified by a provider capability endpoint. The tools flag does not mean function/tool execution is implemented.
+
+## Chat history
+
+The chat screen restores one encrypted local transcript across app restarts. It stores the latest 100 messages using AES-GCM with a separate Android Keystore key. Text extracted from attachments is retained; raw image/binary attachment bytes are deliberately not persisted. A clear-history control deletes the local transcript. This is a single persistent conversation, not yet a multi-thread conversation manager.
 
 ## Security
 
-Provider profiles and API keys are encrypted together using AES-GCM with an Android Keystore key. This protects local-at-rest storage, but client-side credentials cannot be fully hidden from a device owner or a compromised device. High-value shared credentials should ultimately use a server-side proxy with authentication, quotas and audit controls.
+Provider profiles and API keys are encrypted together using AES-GCM with an Android Keystore key. The chat transcript uses a separate Keystore key. This protects local-at-rest storage, but client-side credentials cannot be fully hidden from a device owner or a compromised device. APIEx's own documentation explicitly advises against embedding its key in client-side code; use a dedicated restricted key with model allow-list and spend limits for testing, and a server-side proxy with authentication, quotas and audit controls for production.
 
-## Current limitations
+## Current limitations and next milestones
 
-- Image and text/PDF document attachments are limited to 10 MiB per file.
-- Scanned PDFs need OCR and are not currently extracted.
-- Binary Office documents are not yet parsed.
-- Chat history is currently held in memory and is lost when the chat screen/process is reset.
+- Chat history is held in memory and is lost when the chat screen/process is reset.
+- Streaming responses are not implemented yet.
+- Function/tool calling and execution are not implemented yet.
+- Capability flags can be populated from model-list metadata when a provider returns it (for example APIEx Cloud); otherwise they remain manual metadata and are not independently verified.
+- Provider-specific custom headers and OAuth flows are not implemented.
+- Gemini and Anthropic model discovery currently reads the first response page only.
+- OCR and binary Office extraction remain future work.
