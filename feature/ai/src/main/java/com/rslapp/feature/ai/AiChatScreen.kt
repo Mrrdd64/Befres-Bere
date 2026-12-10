@@ -68,7 +68,6 @@ fun AiChatScreen(client: AiClient, providers: List<AiProvider>) {
             var providerMenu by remember { mutableStateOf(false) }
             var modelMenu by remember { mutableStateOf(false) }
             var showClearHistory by remember { mutableStateOf(false) }
-            var showClearHistory by remember { mutableStateOf(false) }
             Box(Modifier.weight(1f)) {
                 OutlinedButton(onClick = { providerMenu = true }, modifier = Modifier.fillMaxWidth()) {
                     Text(provider?.name ?: "انتخاب Provider", maxLines = 1)
