@@ -227,8 +227,13 @@ class OpenAiCompatibleClient(
         }
     }
 
-    private fun connection(endpoint: String, p: AiProvider, method: String): HttpURLConnection =
-        (URL(endpoint).openConnection() as HttpURLConnection).apply {
+    private fun connection(endpoint: String, p: AiProvider, method: String): HttpURLConnection {
+        val requestUrl = URL(endpoint)
+        require(requestUrl.protocol.equals("https", ignoreCase = true) && requestUrl.host.isNotBlank()) {
+            "برای محافظت از کلید API فقط اتصال HTTPS مجاز است."
+        }
+        return (requestUrl.openConnection() as HttpURLConnection).apply {
+            instanceFollowRedirects = false
             requestMethod = method
             connectTimeout = connectTimeoutMs
             readTimeout = readTimeoutMs
@@ -246,6 +251,7 @@ class OpenAiCompatibleClient(
                 setRequestProperty("Content-Type", "application/json")
             }
         }
+    }
 
     private fun write(connection: HttpURLConnection, payload: JSONObject) {
         connection.outputStream.use { it.write(payload.toString().toByteArray(Charsets.UTF_8)) }

@@ -30,6 +30,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.Locale
+import java.io.ByteArrayOutputStream
 import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
 import com.tom_roush.pdfbox.pdmodel.PDDocument
 import com.tom_roush.pdfbox.text.PDFTextStripper
@@ -200,9 +201,19 @@ private suspend fun readAttachment(context: Context, uri: Uri): AiAttachment = w
     val name = resolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
         if (cursor.moveToFirst()) cursor.getString(0) else null
     } ?: "attachment"
-    val bytes = resolver.openInputStream(uri)?.use { it.readBytes() }
-        ?: throw IllegalArgumentException("فایل " + name + " قابل خواندن نیست.")
-    require(bytes.size <= 10 * 1024 * 1024) { "حجم فایل " + name + " بیشتر از ۱۰ مگابایت است." }
+    val bytes = resolver.openInputStream(uri)?.use { input ->
+        val output = ByteArrayOutputStream()
+        val buffer = ByteArray(8192)
+        var total = 0
+        while (true) {
+            val count = input.read(buffer)
+            if (count < 0) break
+            total += count
+            require(total <= 10 * 1024 * 1024) { "حجم فایل " + name + " بیشتر از ۱۰ مگابایت است." }
+            output.write(buffer, 0, count)
+        }
+        output.toByteArray()
+    } ?: throw IllegalArgumentException("فایل " + name + " قابل خواندن نیست.")
     when {
         mime.startsWith("image/") -> AiAttachment(name, mime, base64Data = Base64.encodeToString(bytes, Base64.NO_WRAP))
         mime == "application/pdf" || name.endsWith(".pdf", ignoreCase = true) -> {

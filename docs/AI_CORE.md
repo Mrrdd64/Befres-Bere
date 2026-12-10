@@ -14,7 +14,7 @@ The AI workspace is split into three layers:
 | Anthropic Messages | `POST /messages` | `GET /models?limit=100` | `x-api-key` + `anthropic-version` |
 | Google Gemini | `POST /models/{model}:generateContent` | `GET /models` (filters for `generateContent`) | API key query parameter |
 
-Provider Base URL is the API root. Presets are included for OpenAI, APIEx Cloud, OpenRouter, DeepSeek, Groq, Together AI, Anthropic and Gemini. APIEx Cloud uses its documented OpenAI-compatible base URL `https://apiex.cloud/api/v1`; its model catalogue can expose input modalities and context length through the model list response. Custom OpenAI-compatible endpoints can be added manually. Presets only fill the protocol and endpoint; a valid API key, account access and model availability are still required.
+Provider Base URL is the API root. API requests require HTTPS; plaintext HTTP endpoints are rejected before credentials are sent. Presets are included for OpenAI, APIEx Cloud, OpenRouter, DeepSeek, Groq, Together AI, Anthropic and Gemini. APIEx Cloud uses its documented OpenAI-compatible base URL `https://apiex.cloud/api/v1`; its model catalogue can expose input modalities and context length through the model list response. Custom OpenAI-compatible endpoints can be added manually. Presets only fill the protocol and endpoint; a valid API key, account access and model availability are still required.
 
 Model discovery is protocol-specific. If a provider does not expose the relevant endpoint or the account cannot access it, models can be added manually with the exact API model ID. The app does not silently treat Anthropic or Gemini as OpenAI-compatible.
 
@@ -35,11 +35,11 @@ The chat screen restores one encrypted local transcript across app restarts. It 
 
 ## Security
 
-Provider profiles and API keys are encrypted together using AES-GCM with an Android Keystore key. The chat transcript uses a separate Keystore key. This protects local-at-rest storage, but client-side credentials cannot be fully hidden from a device owner or a compromised device. APIEx's own documentation explicitly advises against embedding its key in client-side code; use a dedicated restricted key with model allow-list and spend limits for testing, and a server-side proxy with authentication, quotas and audit controls for production.
+Provider profiles and API keys are encrypted together using AES-GCM with an Android Keystore key. The chat transcript uses a separate Keystore key. This protects local-at-rest storage, but client-side credentials cannot be fully hidden from a device owner or a compromised device. APIEx's own documentation explicitly advises against embedding its key in client-side code; use a dedicated restricted key with model allow-list and spend limits for testing, and a server-side proxy with authentication, quotas and audit controls for production. Gemini authentication uses an API-key query parameter as required by its API; HTTPS is enforced, but a server-side proxy is preferable for production.
 
 ## Current limitations and next milestones
 
-- Chat history is held in memory and is lost when the chat screen/process is reset.
+- Chat history is one encrypted local conversation (latest 100 messages); multiple named threads and conversation switching are not implemented.
 - Streaming responses are not implemented yet.
 - Function/tool calling and execution are not implemented yet.
 - Capability flags can be populated from model-list metadata when a provider returns it (for example APIEx Cloud); otherwise they remain manual metadata and are not independently verified.

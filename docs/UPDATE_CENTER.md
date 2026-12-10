@@ -18,9 +18,9 @@ Every GitHub Release must include `update.json` and the APK named by its `apkNam
 
 ```json
 {
-  "versionCode": 6,
-  "versionName": "0.6.0",
-  "apkName": "RSLAPP-v0.6.0.apk",
+  "versionCode": 7,
+  "versionName": "0.7.0",
+  "apkName": "RSLAPP-v0.7.0.apk",
   "sha256": "<64 lowercase hexadecimal characters>",
   "changelog": "Release notes"
 }
