@@ -8,6 +8,7 @@ val updateChannel = providers.gradleProperty("UPDATE_CHANNEL").orElse("stable").
 val selectedModules = providers.gradleProperty("PRODUCT_MODULES")
     .orElse("home,ai,updates,settings").get()
     .split(",").map { it.trim().lowercase() }.filter { it.isNotBlank() }.toSet() + "home"
+require(selectedModules.all { it in setOf("home", "ai", "updates", "settings") }) { "Unknown PRODUCT_MODULES entry. Allowed: home, ai, updates, settings." }
 
 android {
     namespace = "com.rslapp.android"
@@ -65,6 +66,7 @@ dependencies {
 
 val generatedFeaturesDir = layout.buildDirectory.dir("generated/source/productFeatures/main")
 val generateProductFeatures = tasks.register("generateProductFeatures") {
+    inputs.property("selectedModules", selectedModules.sorted().joinToString(","))
     outputs.dir(generatedFeaturesDir)
     doLast {
         val packageDir = generatedFeaturesDir.get().asFile.resolve("com/rslapp/android")
