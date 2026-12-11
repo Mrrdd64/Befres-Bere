@@ -1,4 +1,4 @@
-# انتشار و امضای نسخه‌های RSLAPP
+# انتشار و امضای نسخه‌های بفرس بره
 
 ## یک‌بار برای همیشه: ساخت کلید امضا
 
@@ -24,10 +24,10 @@ keytool -genkeypair -v -keystore rslapp-release.jks -alias rslapp -keyalg RSA -k
 
 | نام Secret | مقدار |
 |---|---|
-| `RSLAPP_KEYSTORE_BASE64` | متن Base64 کپی‌شده |
-| `RSLAPP_STORE_PASSWORD` | رمز keystore |
-| `RSLAPP_KEY_ALIAS` | معمولاً `rslapp` |
-| `RSLAPP_KEY_PASSWORD` | رمز کلید |
+| `BEFRES_BERE_KEYSTORE_BASE64` | متن Base64 کپی‌شده |
+| `BEFRES_BERE_STORE_PASSWORD` | رمز keystore |
+| `BEFRES_BERE_KEY_ALIAS` | معمولاً `rslapp` |
+| `BEFRES_BERE_KEY_PASSWORD` | رمز کلید |
 
 مقادیر را در کد یا فایل workflow ننویسید. Workflow فقط این Secrets را در زمان Build می‌خواند.
 
@@ -47,4 +47,4 @@ keytool -genkeypair -v -keystore rslapp-release.jks -alias rslapp -keyalg RSA -k
 
 ## رفتار نصب در اندروید
 
-برنامه فایل را دریافت و SHA-256 آن را بررسی می‌کند، سپس نصب‌کننده رسمی اندروید را باز می‌کند. کاربر باید نصب را تأیید کند؛ اپ عادی اندروید مجاز به نصب کاملاً بی‌صدا نیست. در صورت نیاز، کاربر باید اجازه «نصب برنامه‌های ناشناس» را برای RSLAPP فعال کند.
+برنامه فایل را دریافت و SHA-256 آن را بررسی می‌کند، سپس نصب‌کننده رسمی اندروید را باز می‌کند. کاربر باید نصب را تأیید کند؛ اپ عادی اندروید مجاز به نصب کاملاً بی‌صدا نیست. در صورت نیاز، کاربر باید اجازه «نصب برنامه‌های ناشناس» را برای بفرس بره فعال کند.
