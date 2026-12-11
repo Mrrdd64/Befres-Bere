@@ -1,12 +1,12 @@
-package com.rslapp.core.airuntime
+package ir.RSL.BefresBere.core.airuntime
 
 import android.content.Context
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.Base64
-import com.rslapp.core.aiapi.AiModel
-import com.rslapp.core.aiapi.AiProtocol
-import com.rslapp.core.aiapi.AiProvider
+import ir.RSL.BefresBere.core.aiapi.AiModel
+import ir.RSL.BefresBere.core.aiapi.AiProtocol
+import ir.RSL.BefresBere.core.aiapi.AiProvider
 import org.json.JSONArray
 import org.json.JSONObject
 import java.security.KeyStore
@@ -17,7 +17,7 @@ import javax.crypto.spec.GCMParameterSpec
 
 /** Stores provider registry and credentials as one AES-GCM encrypted payload. */
 class AiProfileStore(context: Context) {
-    private val prefs = context.applicationContext.getSharedPreferences("rslapp_ai_profiles", Context.MODE_PRIVATE)
+    private val prefs = context.applicationContext.getSharedPreferences("befresbere_ai_profiles", Context.MODE_PRIVATE)
 
     fun save(providers: List<AiProvider>) {
         val array = JSONArray()
@@ -80,7 +80,7 @@ class AiProfileStore(context: Context) {
         return generator.generateKey()
     }
     private companion object {
-        const val ALIAS = "rslapp.ai.profiles.v1"
+        const val ALIAS = "befresbere.ai.profiles.v1"
         const val IV = "profiles_iv"
         const val DATA = "profiles_ciphertext"
         const val TRANSFORMATION = "AES/GCM/NoPadding"
