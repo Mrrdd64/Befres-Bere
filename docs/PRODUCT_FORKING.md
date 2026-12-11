@@ -4,7 +4,7 @@ This guide turns a clean GitHub fork into an independently branded Android produ
 
 ## 1. Create the fork
 
-1. Open the RSLAPP repository on GitHub and select **Fork**.
+1. Open the Befres Bere repository on GitHub and select **Fork**.
 2. Create the fork under the account or organization that will own the product.
 3. Keep the upstream repository as the source for future improvements. Do not copy the parent product's signing credentials.
 
@@ -35,7 +35,7 @@ Rules:
 
 Replace the existing launcher vector assets while preserving their resource names:
 
-- `app/src/main/res/drawable/ic_rsl_mark.xml`
+- `app/src/main/res/drawable/ic_befres_mark.xml`
 - `app/src/main/res/drawable/ic_launcher_foreground.xml`
 - `app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml`
 - `app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml`
@@ -55,16 +55,16 @@ Never reuse a versionCode that has already been published to users.
 
 ## 5. Generate a new signing key
 
-Create a new upload/release keystore for this product and store it securely outside the repository. Do not reuse the RSLAPP parent's key. Back up the keystore and passwords in a secure password manager; losing the key can prevent in-place updates for installations signed with it.
+Create a new upload/release keystore for this product and store it securely outside the repository. Do not reuse the Befres Bere parent's key. Back up the keystore and passwords in a secure password manager; losing the key can prevent in-place updates for installations signed with it.
 
 Add these four GitHub Actions repository secrets under **Settings → Secrets and variables → Actions**:
 
 | Secret | Value |
 |---|---|
-| `RSLAPP_KEYSTORE_BASE64` | Base64-encoded keystore file |
-| `RSLAPP_STORE_PASSWORD` | Keystore password |
-| `RSLAPP_KEY_ALIAS` | Key alias |
-| `RSLAPP_KEY_PASSWORD` | Key password |
+| `BEFRES_BERE_KEYSTORE_BASE64` | Base64-encoded keystore file |
+| `BEFRES_BERE_STORE_PASSWORD` | Keystore password |
+| `BEFRES_BERE_KEY_ALIAS` | Key alias |
+| `BEFRES_BERE_KEY_PASSWORD` | Key password |
 
 The workflow writes the decoded keystore only to the temporary GitHub Actions runner. Never commit a keystore, password, API key or personal access token.
 
@@ -95,4 +95,4 @@ After CI passes:
 
 ## License
 
-RSLAPP is provided under the MIT License. Keep the copyright and license notice with redistributed copies. Your product's own name, artwork, credentials and signing key remain your responsibility.
+Befres Bere is provided under the MIT License. Keep the copyright and license notice with redistributed copies. Your product's own name, artwork, credentials and signing key remain your responsibility.
