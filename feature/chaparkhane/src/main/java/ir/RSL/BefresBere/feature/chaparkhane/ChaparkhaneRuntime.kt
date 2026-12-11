@@ -12,8 +12,8 @@ class PersistentDispatchScheduler(context:Context,private val eventSink:Operatio
  private data class Entry(val request:DispatchRequest,val attempts:Int=0)
  private val prefs=context.applicationContext.getSharedPreferences("chaparkhane_queue",Context.MODE_PRIVATE);private val mutex=Mutex();private val entries=mutableListOf<Entry>().apply{addAll(readEntries())}
  override suspend fun enqueue(request:DispatchRequest){
-  mutex.withLock{require(entries.none{it.request.id==request.id});entries+=Entry(request);persist()}
-  eventSink.append(event(request,DispatchState.QUEUED,"در صف اجرا قرار گرفت."))
+  val added=mutex.withLock{if(entries.any{it.request.id==request.id}) false else {entries+=Entry(request);persist();true}}
+  if(added) eventSink.append(event(request,DispatchState.QUEUED,"در صف اجرا قرار گرفت."))
  }
  override suspend fun cancel(dispatchId:String){
   val removed=mutex.withLock{val item=entries.firstOrNull{it.request.id==dispatchId}?:return;entries.removeAll{it.request.id==dispatchId};persist();item}
