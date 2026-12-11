@@ -138,7 +138,7 @@ private object UpdateService {
         validateReleaseAssetUrl(apkUrl)
         val update = ReleaseUpdate(
             versionCode, versionName,
-            manifest.optString("changelog", releaseJson.optString("body")),
+            manifest.optString("changelog", releaseJson?.optString("body").orEmpty()),
             apkUrl, apkName, checksum,
             releaseJson?.optString("published_at").orEmpty()
         )
