@@ -75,14 +75,16 @@ class IntegrationRuntime private constructor(context: Context) : IntegrationClie
             ?: return IntegrationActionResult(false, error = "این Provider هنوز adapter اجرایی ندارد.")
         val result = runCatching { provider.execute(connection, action) }
             .getOrElse { IntegrationActionResult(false, error = it.message ?: "خطای نامشخص") }
-        publishEvent(IntegrationEvent(
-            id = UUID.randomUUID().toString(), connectionId = connection.id,
-            providerId = connection.providerId,
-            type = if (result.success) "action.succeeded" else "action.failed",
-            payload = JSONObject().put("statusCode", result.statusCode ?: JSONObject.NULL)
-                .put("error", result.error ?: JSONObject.NULL).toString(),
-            occurredAtEpochMillis = System.currentTimeMillis()
-        ))
+        runCatching {
+            publishEvent(IntegrationEvent(
+                id = UUID.randomUUID().toString(), connectionId = connection.id,
+                providerId = connection.providerId,
+                type = if (result.success) "action.succeeded" else "action.failed",
+                payload = JSONObject().put("statusCode", result.statusCode ?: JSONObject.NULL)
+                    .put("error", result.error ?: JSONObject.NULL).toString(),
+                occurredAtEpochMillis = System.currentTimeMillis()
+            ))
+        }
         return result
     }
 
@@ -110,15 +112,19 @@ class IntegrationRuntime private constructor(context: Context) : IntegrationClie
     }
 
     override fun publishEvent(event: IntegrationEvent) {
+        var added = false
         synchronized(this) {
             val pending = readPendingEvents().toMutableList()
             if (pending.none { it.id == event.id }) {
+                check(pending.size < MAX_PENDING_EVENTS) {
+                    "صف رویدادها پر است؛ ابتدا رویدادهای قبلی را پردازش و تأیید کن."
+                }
                 pending.add(event)
-                while (pending.size > MAX_PENDING_EVENTS) pending.removeAt(0)
                 writePendingEvents(pending)
+                added = true
             }
         }
-        eventBus.tryEmit(event)
+        if (added) eventBus.tryEmit(event)
     }
 
     private fun readPendingEvents(): List<IntegrationEvent> {
