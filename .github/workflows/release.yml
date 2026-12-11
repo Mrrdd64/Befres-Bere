@@ -32,28 +32,28 @@ jobs:
 
       - name: Validate release signing secrets
         env:
-          KEYSTORE_B64: ${{ secrets.RSLAPP_KEYSTORE_BASE64 }}
-          STORE_PASSWORD: ${{ secrets.RSLAPP_STORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.RSLAPP_KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.RSLAPP_KEY_PASSWORD }}
+          KEYSTORE_B64: ${{ secrets.BEFRES_BERE_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.BEFRES_BERE_STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.BEFRES_BERE_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.BEFRES_BERE_KEY_PASSWORD }}
         run: |
-          test -n "$KEYSTORE_B64" || (echo "Missing RSLAPP_KEYSTORE_BASE64" && exit 1)
-          test -n "$STORE_PASSWORD" || (echo "Missing RSLAPP_STORE_PASSWORD" && exit 1)
-          test -n "$KEY_ALIAS" || (echo "Missing RSLAPP_KEY_ALIAS" && exit 1)
-          test -n "$KEY_PASSWORD" || (echo "Missing RSLAPP_KEY_PASSWORD" && exit 1)
+          test -n "$KEYSTORE_B64" || (echo "Missing BEFRES_BERE_KEYSTORE_BASE64" && exit 1)
+          test -n "$STORE_PASSWORD" || (echo "Missing BEFRES_BERE_STORE_PASSWORD" && exit 1)
+          test -n "$KEY_ALIAS" || (echo "Missing BEFRES_BERE_KEY_ALIAS" && exit 1)
+          test -n "$KEY_PASSWORD" || (echo "Missing BEFRES_BERE_KEY_PASSWORD" && exit 1)
 
       - name: Prepare release signing key
         env:
-          KEYSTORE_B64: ${{ secrets.RSLAPP_KEYSTORE_BASE64 }}
-          STORE_PASSWORD: ${{ secrets.RSLAPP_STORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.RSLAPP_KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.RSLAPP_KEY_PASSWORD }}
+          KEYSTORE_B64: ${{ secrets.BEFRES_BERE_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.BEFRES_BERE_STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.BEFRES_BERE_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.BEFRES_BERE_KEY_PASSWORD }}
         run: |
           echo "$KEYSTORE_B64" | base64 --decode > "$RUNNER_TEMP/product-release.jks"
-          echo "RSLAPP_KEYSTORE_PATH=$RUNNER_TEMP/product-release.jks" >> "$GITHUB_ENV"
-          echo "RSLAPP_STORE_PASSWORD=$STORE_PASSWORD" >> "$GITHUB_ENV"
-          echo "RSLAPP_KEY_ALIAS=$KEY_ALIAS" >> "$GITHUB_ENV"
-          echo "RSLAPP_KEY_PASSWORD=$KEY_PASSWORD" >> "$GITHUB_ENV"
+          echo "BEFRES_BERE_KEYSTORE_PATH=$RUNNER_TEMP/product-release.jks" >> "$GITHUB_ENV"
+          echo "BEFRES_BERE_STORE_PASSWORD=$STORE_PASSWORD" >> "$GITHUB_ENV"
+          echo "BEFRES_BERE_KEY_ALIAS=$KEY_ALIAS" >> "$GITHUB_ENV"
+          echo "BEFRES_BERE_KEY_PASSWORD=$KEY_PASSWORD" >> "$GITHUB_ENV"
 
       - name: Validate release tag and product version
         env:
