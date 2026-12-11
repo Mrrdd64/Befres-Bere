@@ -54,9 +54,11 @@ object IntegrationProviderCatalog {
             ProviderAvailability.LIMITED, setOf(IntegrationCapability.OUTBOUND_ACTIONS, IntegrationCapability.OUTBOUND_MEDIA, IntegrationCapability.MULTIPLE_CONNECTIONS)
         ),
         IntegrationProviderInfo(
-            "email.smtp", "ایمیل", "اتصال ایمیل با SMTP و IMAP",
-            "برای ارسال، میزبان و پورت SMTP و رمز یا App Password لازم است. دریافت با IMAP جداگانه تنظیم می‌شود. از رمز اصلی ایمیل در صورت امکان استفاده نکن.",
-            ProviderAvailability.DEVELOPMENT_REQUIRED, setOf(IntegrationCapability.MULTIPLE_CONNECTIONS)
+            "email.smtp", "ایمیل", "ارسال SMTP و دریافت ایمیل با IMAP امن",
+            "برای ارسال، SMTP روی پورت 465 با SSL یا 587 با STARTTLS پشتیبانی می‌شود. دریافت از INBOX با IMAP روی TLS/993 و UID polling انجام می‌شود. نام کاربری کامل ایمیل و App Password لازم است؛ پیوست‌ها در این نسخه دانلود نمی‌شوند.",
+            ProviderAvailability.CONFIGURATION_REQUIRED,
+            setOf(IntegrationCapability.OUTBOUND_ACTIONS, IntegrationCapability.INBOUND_EVENTS,
+                IntegrationCapability.MULTIPLE_CONNECTIONS, IntegrationCapability.POLLING)
         ),
         IntegrationProviderInfo(
             "website.rest", "سایت", "اتصال API سایت و سرویس‌های وب",
