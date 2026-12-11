@@ -436,7 +436,7 @@ private class EmailProvider(
                     ?: throw IllegalStateException("IMAP server does not support UID operations.")
                 val key = "email_uid_${connection.id}"
                 val lastUid = preferences.getLong(key, 0L)
-                val uidNext = uidFolder.uidNext
+                val uidNext = uidFolder.getUIDNext()
                 var highestProcessed = lastUid
                 if (uidNext > lastUid + 1L) {
                     val messages = uidFolder.getMessagesByUID(lastUid + 1L, uidNext - 1L)
