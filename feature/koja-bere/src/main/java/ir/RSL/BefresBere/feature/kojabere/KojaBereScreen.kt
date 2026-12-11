@@ -146,7 +146,8 @@ private fun ProviderConnectionsScreen(
                                 OutlinedButton(
                                     enabled = connection.enabled && runningId == null &&
                                         (provider.availability == ProviderAvailability.READY ||
-                                            provider.availability == ProviderAvailability.CONFIGURATION_REQUIRED),
+                                            provider.availability == ProviderAvailability.CONFIGURATION_REQUIRED ||
+                                            providerId in setOf("instagram.graph", "whatsapp.cloud")),
                                     onClick = {
                                         runningId = connection.id
                                         scope.launch {
@@ -197,7 +198,7 @@ private fun ProviderConnectionEditor(
     var apiHeader by remember(initial) { mutableStateOf(initial?.apiKeyHeader ?: "X-API-Key") }
     var headers by remember(initial) { mutableStateOf(initial?.headersJson ?: "{}") }
     var body by remember(initial) { mutableStateOf(initial?.bodyTemplate ?: "{}") }
-    var fieldA by remember(initial) { mutableStateOf(config.optString("fieldA")) }
+    var fieldA by remember(initial) { mutableStateOf(config.optString("apiVersion", config.optString("fieldA", if (providerId in setOf("instagram.graph", "whatsapp.cloud")) "v27.0" else ""))) }
     var fieldB by remember(initial) { mutableStateOf(config.optString("fieldB")) }
     var fieldC by remember(initial) { mutableStateOf(config.optString("fieldC")) }
     var error by remember { mutableStateOf<String?>(null) }
@@ -232,12 +233,14 @@ private fun ProviderConnectionEditor(
                     "instagram.graph" -> {
                         HelpField(endpoint, { endpoint = it }, "شناسه حساب Instagram", "شناسه حساب حرفه‌ای متصل به Meta.")
                         HelpField(secret, { secret = it }, "Access Token", "توکن با مجوزهای لازم از Meta Developer Dashboard.", true)
-                        HelpField(fieldA, { fieldA = it }, "شناسه اپ Meta", "App ID مربوط به اپ متا.")
+                        HelpField(fieldA, { fieldA = it }, "نسخه Graph API", "نسخه فعال Graph API را مطابق مستندات Meta وارد کن؛ مقدار پیش‌فرض v27.0 است.")
+                        HelpField(body, { body = it }, "بدنه پیام JSON", "بدنه رسمی Instagram Send API؛ نمونه: {\"recipient\":{\"id\":\"IG_SCOPED_ID\"},\"message\":{\"text\":\"سلام\"}}.")
                     }
                     "whatsapp.cloud" -> {
                         HelpField(endpoint, { endpoint = it }, "Phone Number ID", "شناسه شماره تلفن را از WhatsApp Business Platform بگیر.")
                         HelpField(secret, { secret = it }, "Access Token", "توکن دسترسی Cloud API از Meta.", true)
-                        HelpField(fieldA, { fieldA = it }, "نسخه Graph API", "نسخه فعال Graph API مطابق مستندات جاری.")
+                        HelpField(fieldA, { fieldA = it }, "نسخه Graph API", "نسخه فعال Graph API را مطابق مستندات Meta وارد کن؛ مقدار پیش‌فرض v27.0 است.")
+                        HelpField(body, { body = it }, "بدنه پیام JSON", "بدنه رسمی WhatsApp messages؛ نمونه: {\"messaging_product\":\"whatsapp\",\"to\":\"98912...\",\"type\":\"text\",\"text\":{\"body\":\"سلام\"}}.")
                     }
                     "email.smtp" -> {
                         HelpField(endpoint, { endpoint = it }, "SMTP Host", "میزبان SMTP ارائه‌دهنده ایمیل؛ مثال smtp.example.com.")
@@ -252,9 +255,11 @@ private fun ProviderConnectionEditor(
                         HelpField(fieldA, { fieldA = it }, "شماره فرستنده", "خط خدماتی یا شماره‌ای که پنل برای ارسال در اختیارت گذاشته است.")
                     }
                 }
-                if (provider.availability == ProviderAvailability.DEVELOPMENT_REQUIRED ||
-                    provider.availability == ProviderAvailability.LIMITED) {
-                    Text("توجه: فرم تنظیمات قابل ذخیره است، اما adapter اجرایی این سرویس هنوز تکمیل/تأیید نشده؛ ذخیره اتصال به معنی فعال بودن ارسال یا دریافت نیست.",
+                if (providerId in setOf("instagram.graph", "whatsapp.cloud")) {
+                    Text("ارسال پیام و رسانه از API رسمی Meta فعال است. دریافت پیام و وضعیت‌ها به Webhook عمومی نیاز دارد؛ این برنامه روی گوشی endpoint عمومی میزبانی نمی‌کند و دریافت مستقیم در این اتصال فعال نیست.",
+                        color = MaterialTheme.colorScheme.tertiary, style = MaterialTheme.typography.bodySmall)
+                } else if (provider.availability == ProviderAvailability.DEVELOPMENT_REQUIRED) {
+                    Text("این سرویس فعلاً فقط تنظیمات را ذخیره می‌کند؛ adapter اجرایی آن هنوز پیاده‌سازی و تأیید نشده است.",
                         color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
                 }
                 if (error != null) Text(error!!, color = MaterialTheme.colorScheme.error)
@@ -275,7 +280,9 @@ private fun ProviderConnectionEditor(
                 }
                 if (error == null) {
                     val configOut = JSONObject()
-                    if (fieldA.isNotBlank()) configOut.put("fieldA", fieldA.trim())
+                    if (providerId in setOf("instagram.graph", "whatsapp.cloud")) {
+                        configOut.put("apiVersion", fieldA.trim().ifBlank { "v27.0" })
+                    } else if (fieldA.isNotBlank()) configOut.put("fieldA", fieldA.trim())
                     if (fieldB.isNotBlank()) configOut.put("fieldB", fieldB.trim())
                     if (fieldC.isNotBlank()) configOut.put("fieldC", fieldC.trim())
                     onSave(IntegrationConnection(
