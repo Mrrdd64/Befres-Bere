@@ -71,15 +71,12 @@ fun BefresBereApp(
                 DispatchExecutionResult(result.success, result.responseBody, result.error)
             })
         }
-        LaunchedEffect(integrationClient, automationEngine, dispatchScheduler) {
-            suspend fun consume(event: ir.RSL.BefresBere.core.integrationapi.IntegrationEvent) {
-                val requests = automationEngine.evaluate(AutomationInput(event.id, event.providerId, event.type, event.payload, event.occurredAtEpochMillis))
-                requests.forEach { dispatchScheduler.enqueue(it) }
-                if (requests.isNotEmpty()) scheduleDispatchWork(context, 0L)
-                integrationClient.acknowledgeEvents(setOf(event.id))
+        LaunchedEffect(integrationClient) {
+            AutomationEventProcessor.processPending(context)
+            scheduleAutomationEventWork(context)
+            integrationClient.observeEvents().collect { event ->
+                AutomationEventProcessor.processEvent(context, event)
             }
-            integrationClient.pendingEvents().forEach { consume(it) }
-            integrationClient.observeEvents().collect { consume(it) }
         }
         LaunchedEffect(dispatchScheduler) {
             val next = dispatchScheduler.pending().minOfOrNull { it.scheduledAtEpochMillis }
