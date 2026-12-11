@@ -1,4 +1,4 @@
-package com.rslapp.feature.updates
+package ir.RSL.BefresBere.feature.updates
 
 import android.content.Context
 import android.content.Intent
@@ -143,7 +143,7 @@ private object UpdateService {
             connection.connectTimeout = 20000
             connection.readTimeout = 60000
             connection.instanceFollowRedirects = true
-            connection.setRequestProperty("User-Agent", "RSLAPP-Android")
+            connection.setRequestProperty("User-Agent", "بفرس بره-Android")
             connection.connect()
             if (connection.responseCode !in 200..299) throw IOException("خطای دریافت فایل: HTTP ${connection.responseCode}")
             if (connection.url.protocol != "https") throw IOException("ارتباط دانلود امن نیست.")
@@ -242,7 +242,7 @@ private object UpdateService {
             connection.readTimeout = 25000
             connection.setRequestProperty("Accept", "application/vnd.github+json")
             connection.setRequestProperty("X-GitHub-Api-Version", "2022-11-28")
-            connection.setRequestProperty("User-Agent", "RSLAPP-Android")
+            connection.setRequestProperty("User-Agent", "بفرس بره-Android")
             val code = connection.responseCode
             val stream = if (code in 200..299) connection.inputStream else connection.errorStream
             val body = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
