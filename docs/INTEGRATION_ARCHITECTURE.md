@@ -21,7 +21,7 @@
 - A truthful provider catalog with per-provider availability and capability metadata.
 - Backward-compatible optional connection configuration JSON.
 - Telegram Bot API adapter for getMe, sendMessage, sendPhoto and sendDocument.
-- Telegram getUpdates polling that normalizes updates into internal IntegrationEvent records and persists the next update offset per connection.\n- A bounded, encrypted pending-event queue with explicit acknowledgement so events received by background work are not lost when no feature module is actively collecting the in-process flow.
+- Telegram getUpdates polling that normalizes updates into internal IntegrationEvent records and persists the next update offset per connection.\n- A bounded, encrypted pending-event queue with explicit acknowledgement so events received by background work are not lost when no feature module is actively collecting the in-process flow. Consumers should read `pendingEvents()` on startup and call `acknowledgeEvents(ids)` only after processing.
 - Existing Custom HTTPS REST adapter retained.
 - Other providers are listed with their real prerequisites and explicitly marked as requiring adapter work or external configuration; they are not falsely reported as operational.
 
