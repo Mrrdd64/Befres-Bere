@@ -17,8 +17,14 @@ class MainActivity : ComponentActivity() {
         val prefs = getSharedPreferences("befresbere_preferences", MODE_PRIVATE)
         val profileStore = AiProfileStore(this)
         val aiClient = OpenAiCompatibleClient()
-        val defaultModules = setOf("home", "ai", "updates", "settings")
-        val storedModules = prefs.getStringSet("enabled_modules", null)?.toSet() ?: defaultModules
+        val defaultModules = setOf("home", "ai", "updates", "settings", "koja.bere")
+        val previousModules = prefs.getStringSet("enabled_modules", null)?.toSet() ?: defaultModules
+        val migrationKey = "koja_bere_v102_migrated"
+        val storedModules = if (prefs.getBoolean(migrationKey, false)) previousModules else {
+            (previousModules + "koja.bere").also { migrated ->
+                prefs.edit().putStringSet("enabled_modules", migrated).putBoolean(migrationKey, true).apply()
+            }
+        }
         val primaryColor = Color(android.graphics.Color.parseColor(BuildConfig.BRAND_PRIMARY_COLOR))
         setContent {
             var themeMode by rememberSaveable { mutableStateOf(prefs.getString("theme_mode", "system") ?: "system") }

@@ -24,7 +24,7 @@ jobs:
       matrix:
         include:
           - product: full
-            modules: home,ai,updates,settings
+            modules: home,ai,updates,settings,koja.bere
           - product: minimal
             modules: home,settings
     steps:

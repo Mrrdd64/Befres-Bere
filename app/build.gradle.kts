@@ -15,9 +15,9 @@ val brandPrimaryColor = productValue("BRAND_PRIMARY_COLOR", "product.brand.prima
 val updateOwner = productValue("UPDATE_GITHUB_OWNER", "product.update.owner", "Mrrdd64")
 val updateRepository = productValue("UPDATE_GITHUB_REPOSITORY", "product.update.repository", "Befres-Bere")
 val updateChannel = productValue("UPDATE_CHANNEL", "product.update.channel", "stable")
-val selectedModules = productValue("PRODUCT_MODULES", "product.modules", "home,ai,updates,settings")
+val selectedModules = productValue("PRODUCT_MODULES", "product.modules", "home,ai,updates,settings,koja.bere")
     .split(",").map { it.trim().lowercase() }.filter { it.isNotBlank() }.toSet() + "home"
-val allowedModules = setOf("home", "ai", "updates", "settings")
+val allowedModules = setOf("home", "ai", "updates", "settings", "koja.bere")
 require(selectedModules.all { it in allowedModules }) {
     "Unknown PRODUCT_MODULES entry. Allowed: ${allowedModules.joinToString()}."
 }
@@ -38,8 +38,8 @@ android {
         applicationId = productApplicationId
         minSdk = 26
         targetSdk = 36
-        versionCode = 2
-        versionName = "1.0.1"
+        versionCode = 3
+        versionName = "1.0.2"
         buildConfigField("String", "PRODUCT_NAME", "\"$productName\"")
         buildConfigField("String", "BRAND_PRIMARY_COLOR", "\"$brandPrimaryColor\"")
         buildConfigField("String", "UPDATE_GITHUB_OWNER", "\"$updateOwner\"")
@@ -78,6 +78,11 @@ dependencies {
     if ("settings" in selectedModules) implementation(project(":feature:settings"))
     if ("updates" in selectedModules) implementation(project(":feature:updates"))
     if ("ai" in selectedModules) implementation(project(":feature:ai"))
+    if ("koja.bere" in selectedModules) {
+        implementation(project(":core:integration-api"))
+        implementation(project(":core:integration-runtime"))
+        implementation(project(":feature:koja-bere"))
+    }
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.compose.ui)
     implementation(libs.androidx.compose.material3)
@@ -118,15 +123,17 @@ abstract class GenerateProductFeaturesTask : org.gradle.api.DefaultTask() {
                 appendLine("import ir.RSL.BefresBere.feature.updates.UpdatesScreen")
             }
             if ("settings" in selected) appendLine("import ir.RSL.BefresBere.feature.settings.SettingsScreen")
+            if ("koja.bere" in selected) appendLine("import ir.RSL.BefresBere.feature.kojabere.KojaBereScreen")
             appendLine("internal data class ProductModuleOption(val id: String, val title: String, val description: String, val required: Boolean = false)")
             appendLine("internal val productModuleOptions = listOf(")
             appendLine("ProductModuleOption(\"home\", \"خانه\", \"صفحه اصلی و نقطه ورود برنامه\", required = true),")
             if ("ai" in selected) appendLine("ProductModuleOption(\"ai\", \"هوش مصنوعی\", \"مدیریت Providerها، مدل‌ها و گفت‌وگو\"),")
             if ("updates" in selected) appendLine("ProductModuleOption(\"updates\", \"به‌روزرسانی\", \"دریافت و نصب نسخه‌های جدید\"),")
             if ("settings" in selected) appendLine("ProductModuleOption(\"settings\", \"تنظیمات\", \"ظاهر و تنظیمات عمومی\"),")
+            if ("koja.bere" in selected) appendLine("ProductModuleOption(\"koja.bere\", \"کجا بره؟\", \"مرکز اتصال سرویس‌ها و APIهای خارجی\"),")
             appendLine(")")
-            appendLine("@Composable internal fun ProductHomeScreen(onOpenAi: () -> Unit, onOpenUpdates: () -> Unit, onOpenSettings: () -> Unit, onOpenModules: () -> Unit, showAi: Boolean, showUpdates: Boolean, showSettings: Boolean) {")
-            appendLine("HomeScreen(onOpenAi, onOpenUpdates, onOpenSettings, onOpenModules, showAi, showUpdates, showSettings)")
+            appendLine("@Composable internal fun ProductHomeScreen(onOpenAi: () -> Unit, onOpenUpdates: () -> Unit, onOpenSettings: () -> Unit, onOpenModules: () -> Unit, onOpenKojaBere: () -> Unit, showAi: Boolean, showUpdates: Boolean, showSettings: Boolean, showKojaBere: Boolean) {")
+            appendLine("HomeScreen(onOpenAi, onOpenUpdates, onOpenSettings, onOpenModules, onOpenKojaBere, showAi, showUpdates, showSettings, showKojaBere)")
             appendLine("}")
             appendLine("@Composable internal fun ProductAiScreen(providers: List<ir.RSL.BefresBere.core.aiapi.AiProvider>, onProvidersChanged: (List<ir.RSL.BefresBere.core.aiapi.AiProvider>) -> Unit, client: ir.RSL.BefresBere.core.aiapi.AiClient, chatContent: @Composable () -> Unit) {")
             if ("ai" in selected) appendLine("AiModuleScreen(providers, onProvidersChanged, client, chatContent)") else appendLine("FeatureUnavailable(\"هوش مصنوعی\")")
@@ -139,6 +146,9 @@ abstract class GenerateProductFeaturesTask : org.gradle.api.DefaultTask() {
             appendLine("}")
             appendLine("@Composable internal fun ProductSettingsScreen(themeMode: String, onThemeModeChange: (String) -> Unit) {")
             if ("settings" in selected) appendLine("SettingsScreen(themeMode, onThemeModeChange)") else appendLine("FeatureUnavailable(\"تنظیمات\")")
+            appendLine("}")
+            appendLine("@Composable internal fun ProductKojaBereScreen() {")
+            if ("koja.bere" in selected) appendLine("KojaBereScreen()") else appendLine("FeatureUnavailable(\"کجا بره؟\")")
             appendLine("}")
             appendLine("@Composable private fun FeatureUnavailable(name: String) { Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.Center) { Text(name, style = MaterialTheme.typography.titleLarge); Text(\"این قابلیت در این نسخه ساخته نشده است.\", color = MaterialTheme.colorScheme.onSurfaceVariant) } }")
         }
