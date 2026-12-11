@@ -1,6 +1,6 @@
-package com.rslapp.core.airuntime
+package ir.RSL.BefresBere.core.airuntime
 
-import com.rslapp.core.aiapi.*
+import ir.RSL.BefresBere.core.aiapi.*
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
