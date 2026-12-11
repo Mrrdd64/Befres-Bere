@@ -115,10 +115,10 @@ private fun ProviderConnectionsScreen(
     val scope = rememberCoroutineScope()
 
     LaunchedEffect(providerId, ownConnections.map { it.id to it.enabled }) {
-        if (providerId in setOf("telegram.bot", "bale.bot", "email.smtp")) {
+        if (providerId in setOf("telegram.bot", "bale.bot", "email.smtp", "website.rest")) {
             while (isActive) {
                 ownConnections.filter { it.enabled }.forEach { connection -> client.pollIncomingEvents(connection.id) }
-                delay(if (providerId == "email.smtp") 30000 else 5000)
+                delay(if (providerId in setOf("email.smtp", "website.rest")) 30000 else 5000)
             }
         }
     }
@@ -222,9 +222,9 @@ private fun ProviderConnectionEditor(
     var headers by remember(initial) { mutableStateOf(initial?.headersJson ?: "{}") }
     var body by remember(initial) { mutableStateOf(initial?.bodyTemplate ?: "{}") }
     var fieldA by remember(initial) { mutableStateOf(config.optString("apiVersion", config.optString("smtpPort", config.optString("fieldA", if (providerId in setOf("instagram.graph", "whatsapp.cloud")) "v27.0" else if (providerId == "email.smtp") "587" else "")))) }
-    var fieldB by remember(initial) { mutableStateOf(config.optString("username", config.optString("fieldB"))) }
-    var fieldC by remember(initial) { mutableStateOf(config.optString("imapHost", config.optString("fieldC"))) }
-    var fieldD by remember(initial) { mutableStateOf(config.optString("imapPort", "993")) }
+    var fieldB by remember(initial) { mutableStateOf(config.optString("username", config.optString("fieldB", if (providerId == "website.rest") "events" else ""))) }
+    var fieldC by remember(initial) { mutableStateOf(config.optString("imapHost", config.optString("fieldC", if (providerId == "website.rest") "id" else ""))) }
+    var fieldD by remember(initial) { mutableStateOf(config.optString("imapPort", config.optString("fieldD", if (providerId == "website.rest") "since" else "993"))) }
     var error by remember { mutableStateOf<String?>(null) }
 
     AlertDialog(
@@ -249,6 +249,12 @@ private fun ProviderConnectionEditor(
                         if (authText == "API_KEY") HelpField(apiHeader, { apiHeader = it }, "نام Header کلید", "مثلاً X-API-Key؛ دقیقاً مطابق مستندات API.")
                         HelpField(headers, { headers = it }, "Headers JSON", "هدرهای اضافی در قالب شیء JSON؛ مثال: {\"Accept\":\"application/json\"}.")
                         HelpField(body, { body = it }, "بدنه درخواست JSON", "بدنه‌ای که سرویس مقصد انتظار دارد.")
+                        if (providerId == "website.rest") {
+                            HelpField(fieldA, { fieldA = it }, "Events URL (HTTPS)", "آدرس endpoint دریافت رویداد که آرایه JSON برمی‌گرداند.")
+                            HelpField(fieldB, { fieldB = it }, "کلید آرایه رویداد", "نام کلید آرایه در پاسخ؛ پیش‌فرض events و جایگزین‌های data/result نیز پشتیبانی می‌شوند.")
+                            HelpField(fieldC, { fieldC = it }, "فیلد شناسه رویداد", "فیلدی که شناسه یکتای رویداد را در هر عضو نگه می‌دارد؛ پیش‌فرض id.")
+                            HelpField(fieldD, { fieldD = it }, "نام پارامتر Cursor", "نام پارامتری که API برای دریافت رویدادهای جدید می‌پذیرد؛ پیش‌فرض since.")
+                        }
                     }
                     "bale.bot" -> {
                         HelpField(secret, { secret = it }, "توکن ربات بله", "توکن را از @botfather در بله دریافت کن؛ Bot API رسمی بله پشتیبانی می‌شود.", true)
@@ -311,6 +317,7 @@ private fun ProviderConnectionEditor(
                     providerId == "email.smtp" && fieldC.isBlank() -> "IMAP Host الزامی است."
                     providerId == "email.smtp" && fieldD.toIntOrNull() != 993 -> "IMAP Port باید 993 باشد."
                     providerId == "email.smtp" && runCatching { JSONObject(body.ifBlank { "{}" }) }.isFailure -> "بدنه ایمیل باید JSON معتبر باشد."
+                    providerId == "website.rest" && !fieldA.startsWith("https://", true) -> "Events URL باید HTTPS باشد."
                     providerId in setOf("custom.http", "website.rest", "sms.gateway") &&
                         !endpoint.startsWith("https://", true) -> "آدرس باید HTTPS باشد."
                     providerId in setOf("custom.http", "sms.gateway") && method !in setOf("GET", "POST", "PUT", "DELETE") -> "متد HTTP معتبر نیست."
