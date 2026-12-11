@@ -1,4 +1,4 @@
-package com.rslapp.feature.home
+package ir.RSL.BefresBere.feature.home
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -55,7 +55,7 @@ fun HomeScreen(
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween) {
                 Text("دسترسی سریع", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                Text("RSLAPP", style = MaterialTheme.typography.labelSmall,
+                Text("بفرس بره", style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -125,7 +125,7 @@ private fun WorkspaceHero() {
         Text("یک هسته،\nبی‌نهایت امکان.", color = Color.White,
             style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
         Text(
-            "RSLAPP برای کنار هم قرار دادن ابزارها و قابلیت‌های مستقل ساخته شده است.",
+            "بفرس بره برای کنار هم قرار دادن ابزارها و قابلیت‌های مستقل ساخته شده است.",
             color = Color.White.copy(alpha = 0.82f),
             style = MaterialTheme.typography.bodyMedium
         )
