@@ -40,13 +40,20 @@ class IntegrationProviderCatalogTest {
     }
 
     @Test
-    fun providersWithoutAdaptersDoNotClaimExecutableActions() {
-        listOf("bale.bot", "sms.gateway").forEach { id ->
-            val provider = IntegrationProviderCatalog.find(id)
-                ?: error("Provider $id must exist")
-            assertTrue(provider.availability == ProviderAvailability.DEVELOPMENT_REQUIRED)
-            assertFalse(IntegrationCapability.OUTBOUND_ACTIONS in provider.capabilities)
-            assertFalse(IntegrationCapability.INBOUND_EVENTS in provider.capabilities)
-        }
+    fun smsGatewayUsesConfigurableOutboundRestWithoutClaimingInbound() {
+        val sms = IntegrationProviderCatalog.find("sms.gateway")
+            ?: error("SMS provider must exist")
+        assertTrue(sms.availability == ProviderAvailability.CONFIGURATION_REQUIRED)
+        assertTrue(IntegrationCapability.OUTBOUND_ACTIONS in sms.capabilities)
+        assertFalse(IntegrationCapability.INBOUND_EVENTS in sms.capabilities)
+    }
+
+    @Test
+    fun baleDoesNotClaimUnverifiedCapabilities() {
+        val bale = IntegrationProviderCatalog.find("bale.bot")
+            ?: error("Bale provider must exist")
+        assertTrue(bale.availability == ProviderAvailability.DEVELOPMENT_REQUIRED)
+        assertFalse(IntegrationCapability.OUTBOUND_ACTIONS in bale.capabilities)
+        assertFalse(IntegrationCapability.INBOUND_EVENTS in bale.capabilities)
     }
 }
