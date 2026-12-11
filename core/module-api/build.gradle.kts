@@ -4,7 +4,7 @@ plugins {
 }
 
 android {
-    namespace = "com.rslapp.core.moduleapi"
+    namespace = "ir.RSL.BefresBere.core.moduleapi"
     compileSdk = 37
     defaultConfig { minSdk = 26 }
     buildFeatures { compose = true }
