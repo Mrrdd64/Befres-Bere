@@ -86,49 +86,61 @@ private object UpdateService {
             "کانال به‌روزرسانی باید stable یا beta باشد."
         }
         val base = "https://api.github.com/repos/${config.owner}/${config.repository}/releases"
-        val releaseJson = if (config.channel.equals("beta", true)) {
+        // Stable updates use GitHub's latest-release asset redirect. This avoids
+        // unauthenticated REST API rate limits (HTTP 403) on devices checking updates.
+        // Beta releases still use the API because GitHub has no "latest prerelease" asset route.
+        val releaseJson: JSONObject?
+        val manifest: JSONObject
+        val apkUrlFromRelease: String?
+        if (config.channel.equals("beta", true)) {
             val releases = JSONArray(getText("$base?per_page=20"))
-            (0 until releases.length()).map { releases.getJSONObject(it) }
+            releaseJson = (0 until releases.length()).map { releases.getJSONObject(it) }
                 .firstOrNull { !it.optBoolean("draft", true) && it.optBoolean("prerelease", false) }
                 ?: throw IOException("نسخه‌ای برای کانال آزمایشی منتشر نشده است.")
-        } else {
-            getJson("$base/latest")
-        }
-
-        val tag = releaseJson.optString("tag_name")
-        val assets = releaseJson.optJSONArray("assets") ?: throw IOException("فهرست فایل‌های انتشار موجود نیست.")
-        var manifestUrl: String? = null
-        val assetUrls = mutableMapOf<String, String>()
-        for (index in 0 until assets.length()) {
-            val asset = assets.getJSONObject(index)
-            val name = asset.optString("name")
-            val label = asset.optString("label")
-            val url = asset.optString("browser_download_url")
-            if (url.isNotBlank()) {
-                if (name.isNotBlank()) assetUrls[name] = url
-                if (label.isNotBlank()) assetUrls[label] = url
+            val assets = releaseJson.optJSONArray("assets")
+                ?: throw IOException("فهرست فایل‌های انتشار موجود نیست.")
+            val urls = mutableMapOf<String, String>()
+            var manifestUrl: String? = null
+            for (index in 0 until assets.length()) {
+                val asset = assets.getJSONObject(index)
+                val name = asset.optString("name")
+                val label = asset.optString("label")
+                val url = asset.optString("browser_download_url")
+                if (url.isNotBlank()) {
+                    if (name.isNotBlank()) urls[name] = url
+                    if (label.isNotBlank()) urls[label] = url
+                }
+                if (name == "update.json") manifestUrl = url
             }
-            if (name == "update.json") manifestUrl = url
+            manifest = JSONObject(getText(manifestUrl
+                ?: throw IOException("فایل اطلاعات نسخه در Release پیدا نشد.")))
+            apkUrlFromRelease = urls[manifest.optString("apkName")]
+                ?: throw IOException("فایل APK معرفی‌شده در انتشار آزمایشی پیدا نشد.")
+        } else {
+            releaseJson = null
+            val manifestUrl = "https://github.com/${config.owner}/${config.repository}/releases/latest/download/update.json"
+            manifest = JSONObject(getText(manifestUrl))
+            apkUrlFromRelease = null
         }
-        val manifestLink = manifestUrl ?: throw IOException("فایل اطلاعات نسخه در Release پیدا نشد.")
-        val manifest = JSONObject(getText(manifestLink))
+        val tag = releaseJson?.optString("tag_name")
         val versionCode = manifest.getLong("versionCode")
         val versionName = manifest.getString("versionName")
         val apkName = manifest.getString("apkName")
         val checksum = manifest.getString("sha256").lowercase()
         if (versionCode <= 0L || versionName.isBlank()) throw IOException("شماره نسخه در فایل انتشار نامعتبر است.")
-        if (!tag.equals("v$versionName", ignoreCase = true)) throw IOException("برچسب انتشار با شماره نسخه هماهنگ نیست.")
+        if (tag != null && !tag.equals("v$versionName", ignoreCase = true)) throw IOException("برچسب انتشار با شماره نسخه هماهنگ نیست.")
         if (!checksum.matches(Regex("[a-f0-9]{64}"))) throw IOException("مقدار SHA-256 معتبر نیست.")
         if (!apkName.endsWith(".apk", ignoreCase = true) || apkName.contains('/') || apkName.contains('\\')) {
             throw IOException("نام فایل نصب نامعتبر است.")
         }
-        val apkUrl = assetUrls[apkName] ?: throw IOException("فایل APK معرفی‌شده در Release پیدا نشد.")
+        val apkUrl = apkUrlFromRelease
+            ?: "https://github.com/${config.owner}/${config.repository}/releases/latest/download/$apkName"
         validateReleaseAssetUrl(apkUrl)
         val update = ReleaseUpdate(
             versionCode, versionName,
-            manifest.optString("changelog", releaseJson.optString("body")),
+            manifest.optString("changelog", releaseJson?.optString("body").orEmpty()),
             apkUrl, apkName, checksum,
-            releaseJson.optString("published_at")
+            releaseJson?.optString("published_at").orEmpty()
         )
         return if (versionCode > installedCode) update to "نسخه جدید پیدا شد."
         else null to "برنامه شما به‌روز است."
