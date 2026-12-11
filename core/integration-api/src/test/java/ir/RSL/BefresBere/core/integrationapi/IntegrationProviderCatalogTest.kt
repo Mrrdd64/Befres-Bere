@@ -28,8 +28,20 @@ class IntegrationProviderCatalogTest {
     }
 
     @Test
-    fun unimplementedProvidersDoNotClaimExecutableActions() {
-        listOf("bale.bot", "email.smtp", "sms.gateway").forEach { id ->
+    fun emailAdvertisesSmtpAndImapWithoutClaimingMediaSupport() {
+        val email = IntegrationProviderCatalog.find("email.smtp")
+            ?: error("Email provider must exist")
+        assertTrue(email.availability == ProviderAvailability.CONFIGURATION_REQUIRED)
+        assertTrue(IntegrationCapability.OUTBOUND_ACTIONS in email.capabilities)
+        assertTrue(IntegrationCapability.INBOUND_EVENTS in email.capabilities)
+        assertTrue(IntegrationCapability.POLLING in email.capabilities)
+        assertFalse(IntegrationCapability.INBOUND_MEDIA in email.capabilities)
+        assertFalse(IntegrationCapability.OUTBOUND_MEDIA in email.capabilities)
+    }
+
+    @Test
+    fun providersWithoutAdaptersDoNotClaimExecutableActions() {
+        listOf("bale.bot", "sms.gateway").forEach { id ->
             val provider = IntegrationProviderCatalog.find(id)
                 ?: error("Provider $id must exist")
             assertTrue(provider.availability == ProviderAvailability.DEVELOPMENT_REQUIRED)
