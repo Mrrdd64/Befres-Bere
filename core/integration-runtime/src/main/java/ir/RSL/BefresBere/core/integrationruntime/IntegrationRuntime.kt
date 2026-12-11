@@ -26,7 +26,7 @@ class IntegrationRuntime private constructor(context: Context) : IntegrationClie
     private val preferences = appContext.getSharedPreferences("integration_connections", Context.MODE_PRIVATE)
     private val eventBus = MutableSharedFlow<IntegrationEvent>(extraBufferCapacity = 64)
     private val providers: Map<String, IntegrationProvider> = mapOf(
-        CustomHttpProvider.ID to CustomHttpProvider(),
+        CustomHttpProvider.ID to CustomHttpProvider(),\n        "website.rest" to CustomHttpProvider(),
         TelegramBotProvider.ID to TelegramBotProvider(preferences)
     )
 
@@ -194,7 +194,7 @@ private class TelegramBotProvider(
                     ?: update.optJSONObject("channel_post")
                     ?: update.optJSONObject("callback_query")
                 publish(IntegrationEvent(
-                    id = "telegram:$connection.id:$updateId",
+                    id = "telegram:${connection.id}:$updateId",
                     connectionId = connection.id, providerId = ID,
                     type = when {
                         update.has("callback_query") -> "telegram.callback_query"
