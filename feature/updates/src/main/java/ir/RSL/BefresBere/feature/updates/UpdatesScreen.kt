@@ -102,8 +102,12 @@ private object UpdateService {
         for (index in 0 until assets.length()) {
             val asset = assets.getJSONObject(index)
             val name = asset.optString("name")
+            val label = asset.optString("label")
             val url = asset.optString("browser_download_url")
-            if (name.isNotBlank() && url.isNotBlank()) assetUrls[name] = url
+            if (url.isNotBlank()) {
+                if (name.isNotBlank()) assetUrls[name] = url
+                if (label.isNotBlank()) assetUrls[label] = url
+            }
             if (name == "update.json") manifestUrl = url
         }
         val manifestLink = manifestUrl ?: throw IOException("فایل اطلاعات نسخه در Release پیدا نشد.")
