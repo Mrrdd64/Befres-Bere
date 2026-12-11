@@ -1,4 +1,4 @@
-package com.rslapp.android
+package ir.RSL.BefresBere.android
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -6,15 +6,15 @@ import androidx.activity.compose.setContent
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.graphics.Color
-import com.rslapp.core.aiapi.AiProvider
-import com.rslapp.core.airuntime.AiProfileStore
-import com.rslapp.core.airuntime.OpenAiCompatibleClient
-import com.rslapp.designsystem.RslAppTheme
+import ir.RSL.BefresBere.core.aiapi.AiProvider
+import ir.RSL.BefresBere.core.airuntime.AiProfileStore
+import ir.RSL.BefresBere.core.airuntime.OpenAiCompatibleClient
+import ir.RSL.BefresBere.designsystem.BefresBereTheme
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val prefs = getSharedPreferences("rslapp_preferences", MODE_PRIVATE)
+        val prefs = getSharedPreferences("befresbere_preferences", MODE_PRIVATE)
         val profileStore = AiProfileStore(this)
         val aiClient = OpenAiCompatibleClient()
         val defaultModules = setOf("home", "ai", "updates", "settings")
@@ -29,8 +29,8 @@ class MainActivity : ComponentActivity() {
                 "dark" -> true
                 else -> androidx.compose.foundation.isSystemInDarkTheme()
             }
-            RslAppTheme(darkTheme = darkTheme, primaryColor = primaryColor) {
-                RslApp(
+            BefresBereTheme(darkTheme = darkTheme, primaryColor = primaryColor) {
+                BefresBereApp(
                     themeMode = themeMode,
                     onThemeModeChange = { mode -> themeMode = mode; prefs.edit().putString("theme_mode", mode).apply() },
                     aiClient = aiClient,
