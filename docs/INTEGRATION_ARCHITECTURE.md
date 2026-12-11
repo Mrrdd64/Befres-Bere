@@ -23,6 +23,7 @@
 - Telegram and Bale Bot API adapters for getMe, sendMessage and supported media methods. Media must be referenced by a file_id or a publicly reachable URL; local multipart upload is not implemented.
 - Telegram and Bale getUpdates long polling (up to 20 seconds per request) that normalizes updates into internal IntegrationEvent records and persists the next update offset per connection.
 - Meta Graph outbound adapters for WhatsApp Cloud API and Instagram Messaging API. They support text/media payloads accepted by the official send endpoints and bearer-token authentication. Incoming messages are not advertised because Meta requires public webhooks; a phone-only app cannot host those endpoints directly.\n- A bounded, encrypted pending-event queue with explicit acknowledgement so events received by background work are not lost when no feature module is actively collecting the in-process flow. Consumers should read `pendingEvents()` on startup and call `acknowledgeEvents(ids)` only after processing. When the queue is full, publishing fails without discarding older events; Telegram does not advance its update offset, allowing the update to be retried after consumers free queue capacity.
+- Website REST supports configurable event polling: HTTPS Events URL, response-array key, event ID field and cursor query parameter; events are normalized into the durable internal queue.
 - Existing Custom HTTPS REST adapter retained.
 - Other providers are listed with their real prerequisites and explicitly marked as requiring adapter work or external configuration; they are not falsely reported as operational.
 
@@ -36,7 +37,7 @@
 - Bale: official Bot API at `https://tapi.bale.ai/bot<token>/METHOD_NAME`; supports GET/POST, JSON parameters except file uploads, getUpdates long polling and the documented send methods. Polling and webhooks are mutually exclusive. Local multipart file upload is not implemented.
 - Instagram and WhatsApp: outbound send adapters use the official Meta Graph API and bearer tokens. Account eligibility, app review, permissions, recipient consent and messaging-window policies apply. Incoming events and delivery status require a public HTTPS webhook endpoint; no phone-hosted webhook is claimed.
 - Email: SMTP outbound supports SSL on port 465 or required STARTTLS on 587. IMAP inbound uses TLS on port 993 and UID-based polling; attachments are not downloaded. Provider hostnames, username and App Password are configured per connection.
-- Website: HTTPS REST outbound; inbound requires polling or a reachable realtime channel.
+- Website: HTTPS REST outbound and configurable cursor-based event polling. The remote API must return a JSON array (directly or under the configured array key) and accept the configured cursor query parameter; no inbound webhook is hosted by the phone.
 - SMS: an internet SMS gateway is distinct from sending through the phone SIM. The generic HTTPS adapter is configurable per vendor; inbound SMS and delivery receipts are not claimed without a vendor-specific API.
 
 ## Security
