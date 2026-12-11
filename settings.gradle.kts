@@ -21,8 +21,18 @@ require(selectedModules.all { it in allowedModules }) {
     "Unknown PRODUCT_MODULES entry. Allowed: ${allowedModules.joinToString()}."
 }
 
-include(":app", ":core:designsystem", ":core:module-api", ":core:module-runtime",
-    ":core:ai-api", ":core:ai-runtime")
+include(
+    ":app",
+    ":core:designsystem",
+    ":core:module-api",
+    ":core:module-runtime",
+    ":core:ai-api",
+    ":core:ai-runtime",
+    ":core:orchestration-api",
+    ":feature:molazem",
+    ":feature:chaparkhane",
+    ":feature:ajan"
+)
 if ("koja.bere" in selectedModules) include(":core:integration-api", ":core:integration-runtime")
 if ("home" in selectedModules) include(":feature:home")
 if ("settings" in selectedModules) include(":feature:settings")
