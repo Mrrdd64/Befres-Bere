@@ -24,7 +24,7 @@ class TelegramPollingWorker(
     override suspend fun doWork(): Result = withContext(Dispatchers.IO) {
         val client: IntegrationClient = IntegrationRuntime.get(applicationContext)
         val active = client.connections().filter {
-            it.enabled && it.providerId in setOf("telegram.bot", "bale.bot", "email.smtp")
+            it.enabled && it.providerId in setOf("telegram.bot", "bale.bot", "email.smtp", "website.rest")
         }
         var failed = false
         active.forEach { connection ->
