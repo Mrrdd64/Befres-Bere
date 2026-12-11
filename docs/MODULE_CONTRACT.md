@@ -1,4 +1,4 @@
-# RSLAPP Module Contract
+# Befres Bere Module Contract
 
 ## Purpose
 Feature modules are built into a product APK and implement `AppModule` from `:core:module-api`.
