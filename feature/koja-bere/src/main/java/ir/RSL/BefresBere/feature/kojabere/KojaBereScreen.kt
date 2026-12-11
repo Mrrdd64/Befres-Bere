@@ -251,7 +251,7 @@ private fun ProviderConnectionEditor(
                         HelpField(body, { body = it }, "بدنه درخواست JSON", "بدنه‌ای که سرویس مقصد انتظار دارد.")
                     }
                     "bale.bot" -> {
-                        HelpField(secret, { secret = it }, "توکن ربات بله", "توکن را فقط از مسیر رسمی بله دریافت کن؛ adapter هنوز تأیید نشده.", true)
+                        HelpField(secret, { secret = it }, "توکن ربات بله", "توکن را از @botfather در بله دریافت کن؛ Bot API رسمی بله پشتیبانی می‌شود.", true)
                         HelpField(endpoint, { endpoint = it }, "شناسه مقصد", "شناسه چت یا مقصد را از مستندات رسمی بله بگیر.")
                         HelpField(method, { method = it }, "عملیات پیش‌فرض", "مانند sendMessage، sendPhoto یا sendDocument.")
                         HelpField(body, { body = it }, "بدنه JSON", "نمونه پیام: {\"text\":\"سلام\"}. شناسه مقصد به‌صورت خودکار اضافه می‌شود.")
