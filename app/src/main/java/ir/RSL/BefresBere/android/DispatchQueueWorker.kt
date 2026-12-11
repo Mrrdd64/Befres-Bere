@@ -8,6 +8,7 @@ import ir.RSL.BefresBere.feature.chaparkhane.*
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.util.concurrent.TimeUnit
+import org.json.JSONObject
 
 internal fun scheduleDispatchWork(context: Context, delayMillis: Long) {
     val request = OneTimeWorkRequestBuilder<DispatchQueueWorker>()
@@ -23,7 +24,7 @@ class DispatchQueueWorker(context: Context, parameters: WorkerParameters) : Coro
             val monitor = PersistentOperationMonitor(applicationContext)
             val scheduler = PersistentDispatchScheduler(applicationContext, monitor, DispatchExecutor { request ->
                 val result = client.execute(IntegrationAction(request.connectionId, request.method, request.body))
-                DispatchExecutionResult(result.success, result.responseBody, result.error)
+                DispatchExecutionResult(result.success, JSONObject().put("statusCode", result.statusCode ?: JSONObject.NULL).toString(), result.error)
             })
             scheduler.runDue()
             val next = scheduler.pending().minOfOrNull { it.scheduledAtEpochMillis }
