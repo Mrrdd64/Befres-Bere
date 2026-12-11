@@ -3,7 +3,7 @@ plugins {
     alias(libs.plugins.kotlin.compose)
 }
 android {
-    namespace = "com.rslapp.feature.home"
+    namespace = "ir.RSL.BefresBere.feature.home"
     compileSdk = 37
     defaultConfig { minSdk = 26 }
     buildFeatures { compose = true }
