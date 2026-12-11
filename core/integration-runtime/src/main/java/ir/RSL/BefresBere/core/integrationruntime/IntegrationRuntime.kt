@@ -29,7 +29,9 @@ class IntegrationRuntime private constructor(context: Context) : IntegrationClie
     private val providers: Map<String, IntegrationProvider> = mapOf(
         CustomHttpProvider.ID to CustomHttpProvider(),
         "website.rest" to CustomHttpProvider(),
-        TelegramBotProvider.ID to TelegramBotProvider(preferences)
+        TelegramBotProvider.ID to TelegramBotProvider(preferences),
+        "whatsapp.cloud" to MetaMessagingProvider("whatsapp.cloud", isWhatsApp = true),
+        "instagram.graph" to MetaMessagingProvider("instagram.graph", isWhatsApp = false)
     )
 
     override fun connections(): List<IntegrationConnection> = synchronized(this) {
@@ -45,6 +47,12 @@ class IntegrationRuntime private constructor(context: Context) : IntegrationClie
             TelegramBotProvider.ID -> {
                 require(connection.secret.isNotBlank()) { "توکن ربات تلگرام الزامی است." }
                 require(connection.baseUrl.isNotBlank()) { "شناسه چت یا مقصد الزامی است." }
+            }
+            "whatsapp.cloud", "instagram.graph" -> {
+                require(connection.secret.isNotBlank()) { "توکن دسترسی Meta الزامی است." }
+                require(connection.baseUrl.matches(Regex("[0-9]+"))) { "شناسه حساب یا Phone Number ID باید عددی باشد." }
+                val version = runCatching { JSONObject(connection.configJson).optString("apiVersion", "v27.0") }.getOrDefault("v27.0")
+                require(version.matches(Regex("v[0-9]+\\.[0-9]+"))) { "نسخه Graph API باید مانند v27.0 باشد." }
             }
         }
         val updated = connections().filterNot { it.id == connection.id } + connection
@@ -306,6 +314,63 @@ private class TelegramBotProvider(
     }
 
     companion object { const val ID = "telegram.bot" }
+}
+
+/**
+ * Official Meta Graph send adapters. Incoming messages are intentionally not
+ * advertised: Meta delivers them through public webhooks, which a phone-only
+ * app cannot host reliably without a public relay.
+ */
+private class MetaMessagingProvider(
+    override val id: String,
+    private val isWhatsApp: Boolean
+) : IntegrationProvider {
+    override val capabilities = setOf(
+        IntegrationCapability.OUTBOUND_ACTIONS,
+        IntegrationCapability.OUTBOUND_MEDIA,
+        IntegrationCapability.MULTIPLE_CONNECTIONS
+    )
+
+    override suspend fun execute(
+        connection: IntegrationConnection,
+        action: IntegrationAction
+    ): IntegrationActionResult = withContext(Dispatchers.IO) {
+        val version = JSONObject(connection.configJson).optString("apiVersion", "v27.0").ifBlank { "v27.0" }
+        require(version.matches(Regex("v[0-9]+\\.[0-9]+"))) { "نسخه Graph API نامعتبر است." }
+        require(connection.baseUrl.matches(Regex("[0-9]+"))) { "شناسه حساب نامعتبر است." }
+        val operation = (action.method ?: connection.method).ifBlank { "test" }
+        val testOnly = operation.equals("test", true) || operation.equals("getMe", true) ||
+            operation.equals("GET", true)
+        val url = URL("https://graph.facebook.com/$version/${connection.baseUrl}" +
+            if (testOnly) "?fields=id" else "/messages")
+        val request = (url.openConnection() as HttpURLConnection).apply {
+            requestMethod = if (testOnly) "GET" else "POST"
+            connectTimeout = 15000
+            readTimeout = 25000
+            instanceFollowRedirects = false
+            setRequestProperty("Accept", "application/json")
+            setRequestProperty("Authorization", "Bearer ${connection.secret}")
+            if (!testOnly) {
+                setRequestProperty("Content-Type", "application/json; charset=utf-8")
+                doOutput = true
+            }
+        }
+        try {
+            if (!testOnly) {
+                val payload = JSONObject(action.body ?: connection.bodyTemplate.ifBlank { "{}" })
+                if (isWhatsApp && !payload.has("messaging_product")) payload.put("messaging_product", "whatsapp")
+                request.outputStream.use { it.write(payload.toString().toByteArray(Charsets.UTF_8)) }
+            }
+            val code = request.responseCode
+            val stream = if (code in 200..299) request.inputStream else request.errorStream
+            val body = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
+            val success = code in 200..299
+            IntegrationActionResult(success, code, body.take(12000),
+                if (success) null else "Meta Graph API: HTTP $code")
+        } finally {
+            request.disconnect()
+        }
+    }
 }
 
 private class CustomHttpProvider : IntegrationProvider {
