@@ -39,9 +39,12 @@ object IntegrationProviderCatalog {
                 IntegrationCapability.POLLING)
         ),
         IntegrationProviderInfo(
-            "bale.bot", "بله", "اتصال ربات بله",
-            "توکن ربات و شناسه مقصد را فقط از مسیر رسمی و مستندات فعلی بله دریافت کن. تا زمان تأیید endpointها و محدودیت‌های رسمی، این اتصال عملیاتی اعلام نمی‌شود.",
-            ProviderAvailability.DEVELOPMENT_REQUIRED, setOf(IntegrationCapability.MULTIPLE_CONNECTIONS)
+            "bale.bot", "بله", "اتصال بازوی بله با Bot API رسمی",
+            "توکن را از @botfather در بله دریافت کن. ارسال پیام و رسانه با URL یا file_id و دریافت Updateها با getUpdates/Long Polling پشتیبانی می‌شود. برای Polling نباید Webhook فعال باشد؛ آپدیت‌های دریافت‌نشده طبق مستندات بله تا ۲۴ ساعت نگهداری می‌شوند.",
+            ProviderAvailability.READY,
+            setOf(IntegrationCapability.OUTBOUND_ACTIONS, IntegrationCapability.OUTBOUND_MEDIA,
+                IntegrationCapability.INBOUND_EVENTS, IntegrationCapability.MULTIPLE_CONNECTIONS,
+                IntegrationCapability.POLLING)
         ),
         IntegrationProviderInfo(
             "instagram.graph", "اینستاگرام", "ارسال پیام با Instagram Messaging API از طریق Meta Graph",
