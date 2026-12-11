@@ -85,7 +85,7 @@ jobs:
             beta) echo "is_prerelease=true" >> "$GITHUB_OUTPUT" ;;
             *) echo "product.update.channel must be stable or beta" && exit 1 ;;
           esac
-          APK_NAME="${PRODUCT_NAME}-${RELEASE_TAG}.apk"
+          APK_NAME="Befres-Bere-${RELEASE_TAG}.apk"
           mkdir -p release-assets
           cp app/build/outputs/apk/release/app-release.apk "release-assets/$APK_NAME"
           SHA256=$(sha256sum "release-assets/$APK_NAME" | cut -d ' ' -f 1)
