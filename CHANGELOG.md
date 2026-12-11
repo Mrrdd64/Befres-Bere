@@ -8,7 +8,7 @@
 - Require HTTPS for AI provider requests and reject redirects to prevent credentials being forwarded to another endpoint.
 - Enforce the 10 MiB attachment limit while streaming file reads, before the full file is allocated in memory.
 - Correct and clarify AI Core documentation for encrypted single-thread chat history and current feature limitations.
-- Keep the existing RSLAPP application ID and release signing identity so this version can update an existing installation.
+- Keep the existing بفرس بره application ID and release signing identity so this version can update an existing installation.
 
 ## 0.6.0
 
