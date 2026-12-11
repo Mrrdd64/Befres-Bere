@@ -5,7 +5,7 @@ dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
     repositories { google(); mavenCentral() }
 }
-rootProject.name = "RSLAPP"
+rootProject.name = "BefresBere"
 
 val productConfig = Properties().apply {
     val configFile = file("product/app-config/product.properties")
