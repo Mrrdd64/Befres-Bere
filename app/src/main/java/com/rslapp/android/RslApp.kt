@@ -1,4 +1,4 @@
-package com.rslapp.android
+package ir.RSL.BefresBere.android
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
@@ -14,12 +14,12 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import com.rslapp.core.aiapi.AiClient
-import com.rslapp.core.aiapi.AiProvider
+import ir.RSL.BefresBere.core.aiapi.AiClient
+import ir.RSL.BefresBere.core.aiapi.AiProvider
 import kotlinx.coroutines.launch
-import com.rslapp.core.moduleapi.AppModule
-import com.rslapp.core.moduleapi.ModuleMetadata
-import com.rslapp.core.moduleruntime.ModuleCatalog
+import ir.RSL.BefresBere.core.moduleapi.AppModule
+import ir.RSL.BefresBere.core.moduleapi.ModuleMetadata
+import ir.RSL.BefresBere.core.moduleruntime.ModuleCatalog
 
 private class ShellModule(override val metadata: ModuleMetadata) : AppModule {
     @Composable override fun Content() {}
@@ -35,7 +35,7 @@ private enum class Destination(val title: String, val symbol: String) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun RslApp(
+fun BefresBereApp(
     themeMode: String,
     onThemeModeChange: (String) -> Unit,
     aiClient: AiClient,
@@ -103,8 +103,8 @@ fun RslApp(
                                 color = MaterialTheme.colorScheme.primary
                             ) {
                                 Box(contentAlignment = Alignment.Center) {
-                                    Icon(painter = painterResource(com.rslapp.android.R.drawable.ic_rsl_mark),
-                                        contentDescription = "RSLAPP", modifier = Modifier.size(32.dp), tint = Color.Unspecified)
+                                    Icon(painter = painterResource(ir.RSL.BefresBere.android.R.drawable.ic_befres_mark),
+                                        contentDescription = "بفرس بره", modifier = Modifier.size(32.dp), tint = Color.Unspecified)
                                 }
                             }
                             Spacer(Modifier.width(12.dp))
@@ -171,8 +171,8 @@ fun RslApp(
                                 color = MaterialTheme.colorScheme.surfaceVariant
                             ) {
                                 Box(contentAlignment = Alignment.Center) {
-                                    Icon(painter = painterResource(com.rslapp.android.R.drawable.ic_rsl_mark),
-                                        contentDescription = "RSLAPP", modifier = Modifier.size(27.dp), tint = Color.Unspecified)
+                                    Icon(painter = painterResource(ir.RSL.BefresBere.android.R.drawable.ic_befres_mark),
+                                        contentDescription = "بفرس بره", modifier = Modifier.size(27.dp), tint = Color.Unspecified)
                                 }
                             }
                         },
