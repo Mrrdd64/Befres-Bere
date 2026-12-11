@@ -14,7 +14,7 @@ internal fun scheduleDispatchWork(context: Context, delayMillis: Long) {
         .setInitialDelay(delayMillis.coerceAtLeast(0L), TimeUnit.MILLISECONDS)
         .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
         .build()
-    WorkManager.getInstance(context).enqueueUniqueWork("chaparkhane_dispatch_queue", ExistingWorkPolicy.REPLACE, request)
+    WorkManager.getInstance(context).enqueueUniqueWork("chaparkhane_dispatch_queue", ExistingWorkPolicy.APPEND_OR_REPLACE, request)
 }
 class DispatchQueueWorker(context: Context, parameters: WorkerParameters) : CoroutineWorker(context, parameters) {
     override suspend fun doWork(): Result = withContext(Dispatchers.IO) {
