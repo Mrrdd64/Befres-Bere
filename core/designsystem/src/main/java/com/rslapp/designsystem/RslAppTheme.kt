@@ -1,4 +1,4 @@
-package com.rslapp.designsystem
+package ir.RSL.BefresBere.designsystem
 
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
@@ -40,7 +40,7 @@ private fun darkColors(primary: Color) = darkColorScheme(
 )
 
 @Composable
-fun RslAppTheme(
+fun BefresBereTheme(
     darkTheme: Boolean = false,
     primaryColor: Color = DefaultBrandBlue,
     content: @Composable () -> Unit
