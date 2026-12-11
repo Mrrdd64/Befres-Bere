@@ -1,4 +1,4 @@
-package com.rslapp.core.aiapi
+package ir.RSL.BefresBere.core.aiapi
 
 enum class AiProtocol {
     OPENAI_CHAT_COMPLETIONS,
