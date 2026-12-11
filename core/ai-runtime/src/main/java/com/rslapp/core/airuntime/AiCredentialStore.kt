@@ -1,4 +1,4 @@
-package com.rslapp.core.airuntime
+package ir.RSL.BefresBere.core.airuntime
 
 import android.content.Context
 import android.security.keystore.KeyGenParameterSpec
@@ -12,7 +12,7 @@ import javax.crypto.spec.GCMParameterSpec
 
 /** AES-GCM credential encryption backed by an Android Keystore key. */
 class AiCredentialStore(context: Context) {
-    private val prefs = context.applicationContext.getSharedPreferences("rslapp_ai_credentials", Context.MODE_PRIVATE)
+    private val prefs = context.applicationContext.getSharedPreferences("befresbere_ai_credentials", Context.MODE_PRIVATE)
 
     fun saveApiKey(value: String) {
         if (value.isBlank()) { prefs.edit().remove(IV).remove(DATA).apply(); return }
@@ -44,7 +44,7 @@ class AiCredentialStore(context: Context) {
         return generator.generateKey()
     }
     private companion object {
-        const val ALIAS = "rslapp.ai.api-key.v1"
+        const val ALIAS = "befresbere.ai.api-key.v1"
         const val IV = "api_key_iv"
         const val DATA = "api_key_ciphertext"
         const val TRANSFORMATION = "AES/GCM/NoPadding"
