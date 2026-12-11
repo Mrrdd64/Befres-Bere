@@ -221,10 +221,10 @@ private fun ProviderConnectionEditor(
     var apiHeader by remember(initial) { mutableStateOf(initial?.apiKeyHeader ?: "X-API-Key") }
     var headers by remember(initial) { mutableStateOf(initial?.headersJson ?: "{}") }
     var body by remember(initial) { mutableStateOf(initial?.bodyTemplate ?: "{}") }
-    var fieldA by remember(initial) { mutableStateOf(config.optString("apiVersion", config.optString("smtpPort", config.optString("fieldA", if (providerId in setOf("instagram.graph", "whatsapp.cloud")) "v27.0" else if (providerId == "email.smtp") "587" else "")))) }
-    var fieldB by remember(initial) { mutableStateOf(config.optString("username", config.optString("fieldB", if (providerId == "website.rest") "events" else ""))) }
-    var fieldC by remember(initial) { mutableStateOf(config.optString("imapHost", config.optString("fieldC", if (providerId == "website.rest") "id" else ""))) }
-    var fieldD by remember(initial) { mutableStateOf(config.optString("imapPort", config.optString("fieldD", if (providerId == "website.rest") "since" else "993"))) }
+    var fieldA by remember(initial) { mutableStateOf(config.optString("eventsUrl", config.optString("apiVersion", config.optString("smtpPort", config.optString("fieldA", if (providerId in setOf("instagram.graph", "whatsapp.cloud")) "v27.0" else if (providerId == "email.smtp") "587" else ""))))) }
+    var fieldB by remember(initial) { mutableStateOf(config.optString("username", config.optString("eventsArrayKey", config.optString("fieldB", if (providerId == "website.rest") "events" else "")))) }
+    var fieldC by remember(initial) { mutableStateOf(config.optString("imapHost", config.optString("eventIdField", config.optString("fieldC", if (providerId == "website.rest") "id" else "")))) }
+    var fieldD by remember(initial) { mutableStateOf(config.optString("imapPort", config.optString("cursorQueryParam", config.optString("fieldD", if (providerId == "website.rest") "since" else "993")))) }
     var error by remember { mutableStateOf<String?>(null) }
 
     AlertDialog(
