@@ -115,7 +115,7 @@ private fun ProviderConnectionsScreen(
     val scope = rememberCoroutineScope()
 
     LaunchedEffect(providerId, ownConnections.map { it.id to it.enabled }) {
-        if (providerId in setOf("telegram.bot", "email.smtp")) {
+        if (providerId in setOf("telegram.bot", "bale.bot", "email.smtp")) {
             while (isActive) {
                 ownConnections.filter { it.enabled }.forEach { connection -> client.pollIncomingEvents(connection.id) }
                 delay(if (providerId == "email.smtp") 30000 else 5000)
@@ -166,7 +166,7 @@ private fun ProviderConnectionsScreen(
                                         runningId = connection.id
                                         scope.launch {
                                             val method = when (providerId) {
-                                                "telegram.bot" -> "getMe"
+                                                "telegram.bot", "bale.bot" -> "getMe"
                                                 "email.smtp", "instagram.graph", "whatsapp.cloud", "sms.gateway" -> "test"
                                                 else -> null
                                             }
@@ -212,7 +212,7 @@ private fun ProviderConnectionEditor(
     var endpoint by remember(initial) { mutableStateOf(initial?.baseUrl.orEmpty()) }
     var secret by remember(initial) { mutableStateOf(initial?.secret.orEmpty()) }
     var method by remember(initial) { mutableStateOf(initial?.method ?: when (providerId) {
-        "telegram.bot" -> "sendMessage"
+        "telegram.bot", "bale.bot" -> "sendMessage"
         "email.smtp" -> "send"
         "instagram.graph", "whatsapp.cloud" -> "sendMessage"
         else -> "GET"
@@ -253,6 +253,8 @@ private fun ProviderConnectionEditor(
                     "bale.bot" -> {
                         HelpField(secret, { secret = it }, "توکن ربات بله", "توکن را فقط از مسیر رسمی بله دریافت کن؛ adapter هنوز تأیید نشده.", true)
                         HelpField(endpoint, { endpoint = it }, "شناسه مقصد", "شناسه چت یا مقصد را از مستندات رسمی بله بگیر.")
+                        HelpField(method, { method = it }, "عملیات پیش‌فرض", "مانند sendMessage، sendPhoto یا sendDocument.")
+                        HelpField(body, { body = it }, "بدنه JSON", "نمونه پیام: {\"text\":\"سلام\"}. شناسه مقصد به‌صورت خودکار اضافه می‌شود.")
                     }
                     "instagram.graph" -> {
                         HelpField(endpoint, { endpoint = it }, "شناسه حساب Instagram", "شناسه حساب حرفه‌ای متصل به Meta.")
