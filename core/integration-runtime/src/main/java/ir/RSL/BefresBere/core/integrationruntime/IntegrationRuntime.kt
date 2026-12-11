@@ -556,7 +556,8 @@ private class CustomHttpProvider : IntegrationProvider {
             val url = URL(connection.baseUrl)
             require(url.protocol.equals("https", true)) { "فقط آدرس HTTPS مجاز است." }
             require(url.userInfo == null) { "اطلاعات ورود نباید داخل URL قرار بگیرد." }
-            val method = (action.method ?: connection.method).uppercase()
+            val requestedMethod = action.method ?: connection.method
+            val method = if (requestedMethod.equals("test", true)) "GET" else requestedMethod.uppercase()
             require(method in setOf("GET", "POST", "PUT", "DELETE")) { "متد HTTP پشتیبانی نمی‌شود." }
             val request = (url.openConnection() as HttpURLConnection).apply {
                 requestMethod = method
