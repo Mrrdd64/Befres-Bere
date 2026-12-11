@@ -49,11 +49,14 @@ class IntegrationProviderCatalogTest {
     }
 
     @Test
-    fun baleDoesNotClaimUnverifiedCapabilities() {
+    fun baleUsesVerifiedBotApiCapabilities() {
         val bale = IntegrationProviderCatalog.find("bale.bot")
             ?: error("Bale provider must exist")
-        assertTrue(bale.availability == ProviderAvailability.DEVELOPMENT_REQUIRED)
-        assertFalse(IntegrationCapability.OUTBOUND_ACTIONS in bale.capabilities)
-        assertFalse(IntegrationCapability.INBOUND_EVENTS in bale.capabilities)
+        assertTrue(bale.availability == ProviderAvailability.READY)
+        assertTrue(IntegrationCapability.OUTBOUND_ACTIONS in bale.capabilities)
+        assertTrue(IntegrationCapability.OUTBOUND_MEDIA in bale.capabilities)
+        assertTrue(IntegrationCapability.INBOUND_EVENTS in bale.capabilities)
+        assertTrue(IntegrationCapability.POLLING in bale.capabilities)
+        assertFalse(IntegrationCapability.INBOUND_MEDIA in bale.capabilities)
     }
 }
