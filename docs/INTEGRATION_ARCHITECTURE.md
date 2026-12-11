@@ -35,7 +35,7 @@
 - Telegram: official Bot API.
 - Bale: do not ship guessed endpoints; verify the current official bot API and service limitations before enabling an adapter.
 - Instagram and WhatsApp: outbound send adapters use the official Meta Graph API and bearer tokens. Account eligibility, app review, permissions, recipient consent and messaging-window policies apply. Incoming events and delivery status require a public HTTPS webhook endpoint; no phone-hosted webhook is claimed.
-- Email: SMTP outbound and IMAP inbound are separate protocols and credentials/settings.
+- Email: SMTP outbound supports SSL on port 465 or required STARTTLS on 587. IMAP inbound uses TLS on port 993 and UID-based polling; attachments are not downloaded. Provider hostnames, username and App Password are configured per connection.
 - Website: HTTPS REST outbound; inbound requires polling or a reachable realtime channel.
 - SMS: an internet SMS gateway is distinct from sending through the phone SIM; Android permissions and distribution-policy constraints must be reviewed separately.
 
