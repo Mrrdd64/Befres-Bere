@@ -44,7 +44,8 @@ class IntegrationRuntime private constructor(context: Context) : IntegrationClie
         TelegramBotProvider.ID to TelegramBotProvider(preferences),
         "whatsapp.cloud" to MetaMessagingProvider("whatsapp.cloud", isWhatsApp = true),
         "instagram.graph" to MetaMessagingProvider("instagram.graph", isWhatsApp = false),
-        "email.smtp" to EmailProvider(preferences)
+        "email.smtp" to EmailProvider(preferences),
+        "sms.gateway" to CustomHttpProvider()
     )
 
     override fun connections(): List<IntegrationConnection> = synchronized(this) {
@@ -55,7 +56,7 @@ class IntegrationRuntime private constructor(context: Context) : IntegrationClie
         require(connection.id.isNotBlank() && connection.name.isNotBlank())
         require(IntegrationProviderCatalog.find(connection.providerId) != null) { "Provider ناشناخته است." }
         when (connection.providerId) {
-            CustomHttpProvider.ID, "website.rest" ->
+            CustomHttpProvider.ID, "website.rest", "sms.gateway" ->
                 require(connection.baseUrl.startsWith("https://", true)) { "فقط آدرس HTTPS مجاز است." }
             TelegramBotProvider.ID -> {
                 require(connection.secret.isNotBlank()) { "توکن ربات تلگرام الزامی است." }
