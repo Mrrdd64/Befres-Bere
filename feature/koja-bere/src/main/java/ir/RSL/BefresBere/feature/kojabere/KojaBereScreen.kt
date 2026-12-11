@@ -165,7 +165,11 @@ private fun ProviderConnectionsScreen(
                                     onClick = {
                                         runningId = connection.id
                                         scope.launch {
-                                            val method = if (providerId == "telegram.bot") "getMe" else null
+                                            val method = when (providerId) {
+                                                "telegram.bot" -> "getMe"
+                                                "sms.gateway" -> "test"
+                                                else -> null
+                                            }
                                             val result = client.execute(IntegrationAction(connection.id, method))
                                             resultById = resultById + (connection.id to
                                                 if (result.success) "اتصال موفق • HTTP ${result.statusCode}"
@@ -267,9 +271,14 @@ private fun ProviderConnectionEditor(
                         HelpField(body, { body = it }, "بدنه ایمیل JSON", "نمونه: {\"to\":\"user@example.com\",\"subject\":\"عنوان\",\"text\":\"متن پیام\"}. برای HTML از فیلد html استفاده کن.")
                     }
                     "sms.gateway" -> {
-                        HelpField(endpoint, { endpoint = it }, "آدرس HTTPS درگاه", "endpoint ارسال پیامک را از مستندات پنل ارائه‌دهنده بگیر.")
-                        HelpField(secret, { secret = it }, "API Key", "کلید API پنل پیامکی.", true)
+                        HelpField(endpoint, { endpoint = it }, "آدرس کامل HTTPS", "endpoint ارسال پیامک را از مستندات پنل ارائه‌دهنده بگیر.")
+                        HelpField(method, { method = it.uppercase() }, "متد HTTP", "متد ارسال مطابق مستندات درگاه؛ معمولاً POST.")
+                        HelpField(authText, { authText = it.uppercase() }, "نوع احراز هویت", "NONE، BEARER یا API_KEY مطابق مستندات درگاه.")
+                        if (authText != "NONE") HelpField(secret, { secret = it }, "توکن / کلید API", "کلید محرمانه درگاه پیامکی.", true)
+                        if (authText == "API_KEY") HelpField(apiHeader, { apiHeader = it }, "نام Header کلید", "نام دقیق هدر API Key طبق مستندات درگاه.")
+                        HelpField(headers, { headers = it }, "Headers JSON", "هدرهای اضافی در قالب JSON.")
                         HelpField(fieldA, { fieldA = it }, "شماره فرستنده", "خط خدماتی یا شماره‌ای که پنل برای ارسال در اختیارت گذاشته است.")
+                        HelpField(body, { body = it }, "بدنه درخواست JSON", "ساختار دقیق درخواست را از مستندات پنل بگیر؛ فیلدهای گیرنده و متن را در بدنه قرار بده.")
                     }
                 }
                 if (providerId in setOf("instagram.graph", "whatsapp.cloud")) {
@@ -297,9 +306,10 @@ private fun ProviderConnectionEditor(
                     providerId == "email.smtp" && runCatching { JSONObject(body.ifBlank { "{}" }) }.isFailure -> "بدنه ایمیل باید JSON معتبر باشد."
                     providerId in setOf("custom.http", "website.rest", "sms.gateway") &&
                         !endpoint.startsWith("https://", true) -> "آدرس باید HTTPS باشد."
-                    providerId == "custom.http" && method !in setOf("GET", "POST", "PUT", "DELETE") -> "متد HTTP معتبر نیست."
-                    providerId == "custom.http" && runCatching { JSONObject(headers.ifBlank { "{}" }) }.isFailure -> "Headers باید JSON معتبر باشد."
-                    providerId == "custom.http" && method != "GET" && runCatching { JSONObject(body.ifBlank { "{}" }) }.isFailure -> "بدنه باید JSON معتبر باشد."
+                    providerId in setOf("custom.http", "sms.gateway") && method !in setOf("GET", "POST", "PUT", "DELETE") -> "متد HTTP معتبر نیست."
+                    providerId in setOf("custom.http", "sms.gateway") && runCatching { JSONObject(headers.ifBlank { "{}" }) }.isFailure -> "Headers باید JSON معتبر باشد."
+                    providerId in setOf("custom.http", "sms.gateway") && method != "GET" && runCatching { JSONObject(body.ifBlank { "{}" }) }.isFailure -> "بدنه باید JSON معتبر باشد."
+                    providerId in setOf("custom.http", "sms.gateway") && authText == "API_KEY" && apiHeader.isBlank() -> "نام Header کلید الزامی است."
                     else -> null
                 }
                 if (error == null) {
