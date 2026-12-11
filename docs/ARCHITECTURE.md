@@ -1,8 +1,8 @@
-# RSLAPP Architecture
+# بفرس بره Architecture
 
 ## Product direction
 
-RSLAPP is a reusable modular Android foundation for independent products. A fork owns its application identity, branding, signing, release channel and selected features while sharing the core contracts and design system.
+بفرس بره is a reusable modular Android foundation for independent products. A fork owns its application identity, branding, signing, release channel and selected features while sharing the core contracts and design system.
 
 ## Architecture layers
 
