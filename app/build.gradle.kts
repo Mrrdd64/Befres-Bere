@@ -9,8 +9,8 @@ val productConfig = Properties().apply {
 fun productValue(gradleKey: String, configKey: String, defaultValue: String): String =
     providers.gradleProperty(gradleKey).orElse(productConfig.getProperty(configKey) ?: defaultValue).get()
 
-val productName = productValue("PRODUCT_NAME", "product.name", "RSLAPP")
-val productApplicationId = productValue("APP_ID", "product.applicationId", "com.rslapp")
+val productName = productValue("PRODUCT_NAME", "product.name", "بفرس بره")
+val productApplicationId = productValue("APP_ID", "product.applicationId", "ir.RSL.BefresBere")
 val brandPrimaryColor = productValue("BRAND_PRIMARY_COLOR", "product.brand.primary", "#315FE8")
 val updateOwner = productValue("UPDATE_GITHUB_OWNER", "product.update.owner", "Mrrdd64")
 val updateRepository = productValue("UPDATE_GITHUB_REPOSITORY", "product.update.repository", "RSLapp")
@@ -32,14 +32,14 @@ require(updateChannel in setOf("stable", "beta")) {
 }
 
 android {
-    namespace = "com.rslapp.android"
+    namespace = "ir.RSL.BefresBere.android"
     compileSdk = 37
     defaultConfig {
         applicationId = productApplicationId
         minSdk = 26
         targetSdk = 36
-        versionCode = 7
-        versionName = "0.7.0"
+        versionCode = 1
+        versionName = "1.0.0"
         buildConfigField("String", "PRODUCT_NAME", "\"$productName\"")
         buildConfigField("String", "BRAND_PRIMARY_COLOR", "\"$brandPrimaryColor\"")
         buildConfigField("String", "UPDATE_GITHUB_OWNER", "\"$updateOwner\"")
@@ -49,10 +49,10 @@ android {
     }
     signingConfigs {
         create("release") {
-            storeFile = file(System.getenv("RSLAPP_KEYSTORE_PATH") ?: "release-keystore.jks")
-            storePassword = System.getenv("RSLAPP_STORE_PASSWORD") ?: ""
-            keyAlias = System.getenv("RSLAPP_KEY_ALIAS") ?: ""
-            keyPassword = System.getenv("RSLAPP_KEY_PASSWORD") ?: ""
+            storeFile = file(System.getenv("BEFRES_BERE_KEYSTORE_PATH") ?: "release-keystore.jks")
+            storePassword = System.getenv("BEFRES_BERE_STORE_PASSWORD") ?: ""
+            keyAlias = System.getenv("BEFRES_BERE_KEY_ALIAS") ?: ""
+            keyPassword = System.getenv("BEFRES_BERE_KEY_PASSWORD") ?: ""
         }
     }
     buildTypes {
@@ -99,25 +99,25 @@ abstract class GenerateProductFeaturesTask : org.gradle.api.DefaultTask() {
         val packageDir = outputDirectory.get().asFile.resolve("com/rslapp/android")
         packageDir.mkdirs()
         val source = buildString {
-            appendLine("package com.rslapp.android")
+            appendLine("package ir.RSL.BefresBere.android")
             appendLine("import androidx.compose.material3.MaterialTheme")
             appendLine("import androidx.compose.material3.Text")
             appendLine("import androidx.compose.foundation.layout.*")
             appendLine("import androidx.compose.runtime.Composable")
             appendLine("import androidx.compose.ui.Modifier")
             appendLine("import androidx.compose.ui.unit.dp")
-            if ("home" in selected) appendLine("import com.rslapp.feature.home.HomeScreen")
+            if ("home" in selected) appendLine("import ir.RSL.BefresBere.feature.home.HomeScreen")
             if ("ai" in selected) {
-                appendLine("import com.rslapp.core.aiapi.AiClient")
-                appendLine("import com.rslapp.core.aiapi.AiProvider")
-                appendLine("import com.rslapp.feature.ai.AiModuleScreen")
-                appendLine("import com.rslapp.feature.ai.AiChatScreen")
+                appendLine("import ir.RSL.BefresBere.core.aiapi.AiClient")
+                appendLine("import ir.RSL.BefresBere.core.aiapi.AiProvider")
+                appendLine("import ir.RSL.BefresBere.feature.ai.AiModuleScreen")
+                appendLine("import ir.RSL.BefresBere.feature.ai.AiChatScreen")
             }
             if ("updates" in selected) {
-                appendLine("import com.rslapp.feature.updates.UpdateConfig")
-                appendLine("import com.rslapp.feature.updates.UpdatesScreen")
+                appendLine("import ir.RSL.BefresBere.feature.updates.UpdateConfig")
+                appendLine("import ir.RSL.BefresBere.feature.updates.UpdatesScreen")
             }
-            if ("settings" in selected) appendLine("import com.rslapp.feature.settings.SettingsScreen")
+            if ("settings" in selected) appendLine("import ir.RSL.BefresBere.feature.settings.SettingsScreen")
             appendLine("internal data class ProductModuleOption(val id: String, val title: String, val description: String, val required: Boolean = false)")
             appendLine("internal val productModuleOptions = listOf(")
             appendLine("ProductModuleOption(\"home\", \"خانه\", \"صفحه اصلی و نقطه ورود برنامه\", required = true),")
@@ -128,10 +128,10 @@ abstract class GenerateProductFeaturesTask : org.gradle.api.DefaultTask() {
             appendLine("@Composable internal fun ProductHomeScreen(onOpenAi: () -> Unit, onOpenUpdates: () -> Unit, onOpenSettings: () -> Unit, onOpenModules: () -> Unit, showAi: Boolean, showUpdates: Boolean, showSettings: Boolean) {")
             appendLine("HomeScreen(onOpenAi, onOpenUpdates, onOpenSettings, onOpenModules, showAi, showUpdates, showSettings)")
             appendLine("}")
-            appendLine("@Composable internal fun ProductAiScreen(providers: List<com.rslapp.core.aiapi.AiProvider>, onProvidersChanged: (List<com.rslapp.core.aiapi.AiProvider>) -> Unit, client: com.rslapp.core.aiapi.AiClient, chatContent: @Composable () -> Unit) {")
+            appendLine("@Composable internal fun ProductAiScreen(providers: List<ir.RSL.BefresBere.core.aiapi.AiProvider>, onProvidersChanged: (List<ir.RSL.BefresBere.core.aiapi.AiProvider>) -> Unit, client: ir.RSL.BefresBere.core.aiapi.AiClient, chatContent: @Composable () -> Unit) {")
             if ("ai" in selected) appendLine("AiModuleScreen(providers, onProvidersChanged, client, chatContent)") else appendLine("FeatureUnavailable(\"هوش مصنوعی\")")
             appendLine("}")
-            appendLine("@Composable internal fun ProductAiChatScreen(client: com.rslapp.core.aiapi.AiClient, providers: List<com.rslapp.core.aiapi.AiProvider>) {")
+            appendLine("@Composable internal fun ProductAiChatScreen(client: ir.RSL.BefresBere.core.aiapi.AiClient, providers: List<ir.RSL.BefresBere.core.aiapi.AiProvider>) {")
             if ("ai" in selected) appendLine("AiChatScreen(client, providers)") else appendLine("FeatureUnavailable(\"گفت‌وگو\")")
             appendLine("}")
             appendLine("@Composable internal fun ProductUpdatesScreen(owner: String, repository: String, productName: String, channel: String) {")
