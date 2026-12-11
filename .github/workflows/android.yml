@@ -40,7 +40,11 @@ jobs:
       - name: Build debug APK
         run: ./gradlew -PPRODUCT_MODULES="${{ matrix.modules }}" :app:assembleDebug
       - name: Run unit tests
-        run: ./gradlew -PPRODUCT_MODULES="${{ matrix.modules }}" :core:integration-api:testDebugUnitTest :app:testDebugUnitTest
+        run: |
+          ./gradlew -PPRODUCT_MODULES="${{ matrix.modules }}" :app:testDebugUnitTest
+          if [ "${{ matrix.product }}" = "full" ]; then
+            ./gradlew -PPRODUCT_MODULES="${{ matrix.modules }}" :core:integration-api:testDebugUnitTest
+          fi
       - name: Upload debug APK
         if: matrix.product == 'full'
         uses: actions/upload-artifact@v4
