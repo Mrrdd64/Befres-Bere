@@ -1,4 +1,4 @@
-package com.rslapp.feature.ai
+package ir.RSL.BefresBere.feature.ai
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -11,7 +11,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
-import com.rslapp.core.aiapi.*
+import ir.RSL.BefresBere.core.aiapi.*
 import kotlinx.coroutines.launch
 import java.util.UUID
 
