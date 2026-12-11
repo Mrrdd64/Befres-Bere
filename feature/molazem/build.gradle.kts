@@ -11,6 +11,7 @@ android {
 }
 dependencies {
     implementation(project(":core:orchestration-api"))
+    implementation(project(":core:integration-api"))
     implementation(libs.androidx.compose.ui)
     implementation(libs.androidx.compose.foundation)
     implementation(libs.androidx.compose.runtime)
