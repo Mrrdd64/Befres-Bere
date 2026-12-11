@@ -17,6 +17,14 @@ import androidx.compose.ui.unit.dp
 import ir.RSL.BefresBere.core.aiapi.AiClient
 import ir.RSL.BefresBere.core.aiapi.AiProvider
 import kotlinx.coroutines.launch
+import android.content.Context
+import androidx.compose.ui.platform.LocalContext
+import ir.RSL.BefresBere.core.integrationapi.IntegrationAction
+import ir.RSL.BefresBere.core.integrationruntime.IntegrationRuntime
+import ir.RSL.BefresBere.core.orchestrationapi.*
+import ir.RSL.BefresBere.feature.molazem.*
+import ir.RSL.BefresBere.feature.chaparkhane.*
+import ir.RSL.BefresBere.feature.ajan.*
 import ir.RSL.BefresBere.core.moduleapi.AppModule
 import ir.RSL.BefresBere.core.moduleapi.ModuleMetadata
 import ir.RSL.BefresBere.core.moduleruntime.ModuleCatalog
@@ -31,7 +39,10 @@ private enum class Destination(val title: String, val symbol: String) {
     UPDATES("به‌روزرسانی", "↻"),
     SETTINGS("تنظیمات", "⚙"),
     KOJA_BERE("کجا بره؟", "⇄"),
-    MODULES("ماژول‌ها", "▦")
+    MODULES("ماژول‌ها", "▦"),
+    MOLAZEM("مُلازِم", "⌘"),
+    CHAPARKHANE("چاپارخانه", "⇧"),
+    AJAN("آژان", "◷")
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -49,6 +60,32 @@ fun BefresBereApp(
         var selected by rememberSaveable { mutableStateOf(Destination.HOME) }
         val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
         val scope = rememberCoroutineScope()
+        val context = LocalContext.current
+        val automationRepository = remember { SharedPreferencesAutomationRepository(context) }
+        val operationMonitor = remember { PersistentOperationMonitor(context) }
+        val integrationClient = remember { IntegrationRuntime.get(context) }
+        val automationEngine = remember { DefaultAutomationEngine(automationRepository) }
+        val dispatchScheduler = remember {
+            PersistentDispatchScheduler(context, operationMonitor, DispatchExecutor { request ->
+                val result = integrationClient.execute(IntegrationAction(request.connectionId, request.method, request.body))
+                DispatchExecutionResult(result.success, result.responseBody, result.error)
+            })
+        }
+        LaunchedEffect(integrationClient, automationEngine, dispatchScheduler) {
+            suspend fun consume(event: ir.RSL.BefresBere.core.integrationapi.IntegrationEvent) {
+                val requests = automationEngine.evaluate(AutomationInput(event.id, event.providerId, event.type, event.payload, event.occurredAtEpochMillis))
+                requests.forEach { dispatchScheduler.enqueue(it) }
+                if (requests.isNotEmpty()) scheduleDispatchWork(context, 0L)
+                integrationClient.acknowledgeEvents(setOf(event.id))
+            }
+            integrationClient.pendingEvents().forEach { consume(it) }
+            integrationClient.observeEvents().collect { consume(it) }
+        }
+        LaunchedEffect(dispatchScheduler) {
+            dispatchScheduler.runDue()
+            val next = dispatchScheduler.pending().minOfOrNull { it.scheduledAtEpochMillis }
+            if (next != null) scheduleDispatchWork(context, (next - System.currentTimeMillis()).coerceAtLeast(0L))
+        }
         val moduleCatalog = remember {
             ModuleCatalog(productModuleOptions.map { option ->
                 ShellModule(ModuleMetadata(
@@ -72,6 +109,9 @@ fun BefresBereApp(
             if ("updates" in resolvedEnabledIds) add(Destination.UPDATES)
             if ("settings" in resolvedEnabledIds) add(Destination.SETTINGS)
             if ("koja.bere" in resolvedEnabledIds) add(Destination.KOJA_BERE)
+            add(Destination.MOLAZEM)
+            add(Destination.CHAPARKHANE)
+            add(Destination.AJAN)
             add(Destination.MODULES)
         }
         LaunchedEffect(resolvedEnabledIds) {
@@ -82,6 +122,9 @@ fun BefresBereApp(
                 Destination.SETTINGS -> "settings"
                 Destination.KOJA_BERE -> "koja.bere"
                 Destination.MODULES -> "modules"
+                Destination.MOLAZEM -> "molazem"
+                Destination.CHAPARKHANE -> "chaparkhane"
+                Destination.AJAN -> "ajan"
             }
             if (currentId !in resolvedEnabledIds && selected != Destination.MODULES) selected = Destination.HOME
         }
@@ -210,6 +253,9 @@ fun BefresBereApp(
                         Destination.SETTINGS -> ProductSettingsScreen(themeMode, onThemeModeChange)
                         Destination.KOJA_BERE -> ProductKojaBereScreen()
                         Destination.MODULES -> ModuleManagerScreen(enabledModuleIds, onEnabledModuleIdsChanged)
+                        Destination.MOLAZEM -> MolazemScreen(automationRepository)
+                        Destination.CHAPARKHANE -> ChaparkhaneScreen(dispatchScheduler)
+                        Destination.AJAN -> AjanScreen(operationMonitor)
                     }
                 }
             }
