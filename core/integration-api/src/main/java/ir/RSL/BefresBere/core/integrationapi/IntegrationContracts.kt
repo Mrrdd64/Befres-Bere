@@ -64,10 +64,11 @@ object IntegrationProviderCatalog {
                 IntegrationCapability.MULTIPLE_CONNECTIONS, IntegrationCapability.POLLING)
         ),
         IntegrationProviderInfo(
-            "website.rest", "سایت", "اتصال API سایت و سرویس‌های وب",
-            "آدرس HTTPS و روش احراز هویت API را از مستندات سایت بگیر. برای دریافت رویداد، Polling یا یک کانال realtime قابل دسترس از گوشی لازم است.",
+            "website.rest", "سایت", "اتصال REST و دریافت رویداد از API سایت",
+            "برای عملیات خروجی، HTTPS endpoint و احراز هویت را تنظیم کن. برای دریافت رویداد، Events URL باید آرایه JSON برگرداند و پارامتر cursor (پیش‌فرض since) را پشتیبانی کند؛ کلید آرایه و شناسه رویداد قابل تنظیم است.",
             ProviderAvailability.CONFIGURATION_REQUIRED,
-            setOf(IntegrationCapability.OUTBOUND_ACTIONS, IntegrationCapability.MULTIPLE_CONNECTIONS)
+            setOf(IntegrationCapability.OUTBOUND_ACTIONS, IntegrationCapability.INBOUND_EVENTS,
+                IntegrationCapability.MULTIPLE_CONNECTIONS, IntegrationCapability.POLLING)
         ),
         IntegrationProviderInfo(
             "sms.gateway", "پیامک", "ارسال از طریق درگاه پیامکی HTTPS",
