@@ -40,6 +40,16 @@ class IntegrationProviderCatalogTest {
     }
 
     @Test
+    fun websiteRestSupportsOutboundAndCursorPolling() {
+        val website = IntegrationProviderCatalog.find("website.rest")
+            ?: error("Website provider must exist")
+        assertTrue(IntegrationCapability.OUTBOUND_ACTIONS in website.capabilities)
+        assertTrue(IntegrationCapability.INBOUND_EVENTS in website.capabilities)
+        assertTrue(IntegrationCapability.POLLING in website.capabilities)
+        assertFalse(IntegrationCapability.INBOUND_MEDIA in website.capabilities)
+    }
+
+    @Test
     fun smsGatewayUsesConfigurableOutboundRestWithoutClaimingInbound() {
         val sms = IntegrationProviderCatalog.find("sms.gateway")
             ?: error("SMS provider must exist")
