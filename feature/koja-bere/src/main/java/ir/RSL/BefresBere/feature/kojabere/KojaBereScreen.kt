@@ -290,8 +290,7 @@ private fun ProviderConnectionEditor(
                         if (authText != "NONE") HelpField(secret, { secret = it }, "توکن / کلید API", "کلید محرمانه درگاه پیامکی.", true)
                         if (authText == "API_KEY") HelpField(apiHeader, { apiHeader = it }, "نام Header کلید", "نام دقیق هدر API Key طبق مستندات درگاه.")
                         HelpField(headers, { headers = it }, "Headers JSON", "هدرهای اضافی در قالب JSON.")
-                        HelpField(fieldA, { fieldA = it }, "شماره فرستنده", "خط خدماتی یا شماره‌ای که پنل برای ارسال در اختیارت گذاشته است.")
-                        HelpField(body, { body = it }, "بدنه درخواست JSON", "ساختار دقیق درخواست را از مستندات پنل بگیر؛ فیلدهای گیرنده و متن را در بدنه قرار بده.")
+                        HelpField(body, { body = it }, "بدنه درخواست JSON", "ساختار دقیق درخواست را از مستندات پنل بگیر؛ شماره فرستنده، گیرنده و متن را مطابق نام فیلدهای همان ارائه‌دهنده در بدنه قرار بده.")
                     }
                 }
                 if (providerId in setOf("instagram.graph", "whatsapp.cloud")) {
