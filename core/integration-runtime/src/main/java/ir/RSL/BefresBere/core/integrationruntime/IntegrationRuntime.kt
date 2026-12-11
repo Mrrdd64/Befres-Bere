@@ -13,7 +13,6 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
-import java.net.URLEncoder
 import java.security.KeyStore
 import java.util.UUID
 import javax.crypto.Cipher
@@ -123,7 +122,7 @@ class IntegrationRuntime private constructor(context: Context) : IntegrationClie
                 val item = array.getJSONObject(index)
                 IntegrationEvent(
                     id = item.getString("id"),
-                    connectionId = item.optString("connectionId").takeIf { it.isNotBlank() },
+                    connectionId = item.opt("connectionId").let { value -> if (value == null || value == JSONObject.NULL) null else value.toString() },
                     providerId = item.getString("providerId"),
                     type = item.getString("type"),
                     payload = item.optString("payload"),
