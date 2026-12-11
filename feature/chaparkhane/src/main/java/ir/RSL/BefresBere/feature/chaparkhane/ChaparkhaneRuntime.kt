@@ -11,8 +11,14 @@ data class DispatchExecutionResult(val success:Boolean,val detailsJson:String="{
 class PersistentDispatchScheduler(context:Context,private val eventSink:OperationEventSink,private val executor:DispatchExecutor,private val clock:()->Long=System::currentTimeMillis,private val maxAttempts:Int=5):DispatchScheduler{
  private data class Entry(val request:DispatchRequest,val attempts:Int=0)
  private val prefs=context.applicationContext.getSharedPreferences("chaparkhane_queue",Context.MODE_PRIVATE);private val mutex=Mutex();private val entries=mutableListOf<Entry>().apply{addAll(readEntries())}
- override suspend fun enqueue(request:DispatchRequest)=mutex.withLock{require(entries.none{it.request.id==request.id});entries+=Entry(request);persist();eventSink.append(event(request,DispatchState.QUEUED,"در صف اجرا قرار گرفت."))}
- override suspend fun cancel(dispatchId:String)=mutex.withLock{val removed=entries.firstOrNull{it.request.id==dispatchId}?:return@withLock;entries.removeAll{it.request.id==dispatchId};persist();eventSink.append(event(removed.request,DispatchState.CANCELLED,"درخواست لغو شد."))}
+ override suspend fun enqueue(request:DispatchRequest){
+  mutex.withLock{require(entries.none{it.request.id==request.id});entries+=Entry(request);persist()}
+  eventSink.append(event(request,DispatchState.QUEUED,"در صف اجرا قرار گرفت."))
+ }
+ override suspend fun cancel(dispatchId:String){
+  val removed=mutex.withLock{val item=entries.firstOrNull{it.request.id==dispatchId}?:return;entries.removeAll{it.request.id==dispatchId};persist();item}
+  eventSink.append(event(removed.request,DispatchState.CANCELLED,"درخواست لغو شد."))
+ }
  override suspend fun pending():List<DispatchRequest> = mutex.withLock{entries.map{it.request}.sortedBy{it.scheduledAtEpochMillis}}
  suspend fun runDue(limit:Int=25):Int{
   var completed=0
