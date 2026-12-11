@@ -37,7 +37,7 @@ jobs:
                 });
                 core.info(`Deleted inherited tag: ${tag}`);
               } catch (error) {
-                if (error.status === 404) {
+                if (error.status === 404 || error.status === 422) {
                   core.info(`Tag already absent: ${tag}`);
                 } else {
                   throw error;
