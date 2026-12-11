@@ -33,8 +33,7 @@ include(
     ":feature:chaparkhane",
     ":feature:ajan"
 )
-include(":core:integration-api")
-if ("koja.bere" in selectedModules) include(":core:integration-runtime")
+include(":core:integration-api", ":core:integration-runtime")
 if ("home" in selectedModules) include(":feature:home")
 if ("settings" in selectedModules) include(":feature:settings")
 if ("updates" in selectedModules) include(":feature:updates")
