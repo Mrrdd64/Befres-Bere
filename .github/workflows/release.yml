@@ -65,7 +65,7 @@ jobs:
           test "$RELEASE_TAG" = "v$VERSION_NAME" || (echo "Tag $RELEASE_TAG must match v$VERSION_NAME" && exit 1)
 
       - name: Run unit tests
-        run: ./gradlew :app:testDebugUnitTest
+        run: ./gradlew :core:integration-api:testDebugUnitTest :app:testDebugUnitTest
 
       - name: Build signed release APK
         run: ./gradlew :app:assembleRelease
