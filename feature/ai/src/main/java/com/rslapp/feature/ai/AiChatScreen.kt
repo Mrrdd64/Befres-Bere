@@ -1,4 +1,4 @@
-package com.rslapp.feature.ai
+package ir.RSL.BefresBere.feature.ai
 
 import android.content.Context
 import android.net.Uri
@@ -25,7 +25,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import com.rslapp.core.aiapi.*
+import ir.RSL.BefresBere.core.aiapi.*
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -252,13 +252,13 @@ private fun saveChatHistory(context: Context, messages: List<AiMessage>) {
     val cipher = Cipher.getInstance("AES/GCM/NoPadding")
     cipher.init(Cipher.ENCRYPT_MODE, chatHistoryKey())
     val encrypted = cipher.doFinal(array.toString().toByteArray(Charsets.UTF_8))
-    context.getSharedPreferences("rslapp_ai_chat", Context.MODE_PRIVATE).edit()
+    context.getSharedPreferences("befresbere_ai_chat", Context.MODE_PRIVATE).edit()
         .putString("iv", Base64.encodeToString(cipher.iv, Base64.NO_WRAP))
         .putString("data", Base64.encodeToString(encrypted, Base64.NO_WRAP)).apply()
 }
 
 private fun loadChatHistory(context: Context): List<AiMessage> {
-    val prefs = context.getSharedPreferences("rslapp_ai_chat", Context.MODE_PRIVATE)
+    val prefs = context.getSharedPreferences("befresbere_ai_chat", Context.MODE_PRIVATE)
     val iv = prefs.getString("iv", null) ?: return emptyList()
     val data = prefs.getString("data", null) ?: return emptyList()
     return runCatching {
@@ -279,14 +279,14 @@ private fun loadChatHistory(context: Context): List<AiMessage> {
 }
 
 private fun clearChatHistory(context: Context) {
-    context.getSharedPreferences("rslapp_ai_chat", Context.MODE_PRIVATE).edit().clear().apply()
+    context.getSharedPreferences("befresbere_ai_chat", Context.MODE_PRIVATE).edit().clear().apply()
 }
 
 private fun chatHistoryKey(): SecretKey {
     val store = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
-    (store.getKey("rslapp.ai.chat.history.v1", null) as? SecretKey)?.let { return it }
+    (store.getKey("befresbere.ai.chat.history.v1", null) as? SecretKey)?.let { return it }
     val generator = KeyGenerator.getInstance("AES", "AndroidKeyStore")
-    generator.init(KeyGenParameterSpec.Builder("rslapp.ai.chat.history.v1",
+    generator.init(KeyGenParameterSpec.Builder("befresbere.ai.chat.history.v1",
         KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
         .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
         .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
