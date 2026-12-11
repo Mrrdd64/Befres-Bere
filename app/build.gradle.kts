@@ -11,7 +11,7 @@ fun productValue(gradleKey: String, configKey: String, defaultValue: String): St
 
 val productName = productValue("PRODUCT_NAME", "product.name", "بفرس بره")
 val productApplicationId = productValue("APP_ID", "product.applicationId", "ir.RSL.BefresBere")
-val brandPrimaryColor = productValue("BRAND_PRIMARY_COLOR", "product.brand.primary", "#315FE8")
+val brandPrimaryColor = productValue("BRAND_PRIMARY_COLOR", "product.brand.primary", "#0F766E")
 val updateOwner = productValue("UPDATE_GITHUB_OWNER", "product.update.owner", "Mrrdd64")
 val updateRepository = productValue("UPDATE_GITHUB_REPOSITORY", "product.update.repository", "Befres-Bere")
 val updateChannel = productValue("UPDATE_CHANNEL", "product.update.channel", "stable")
