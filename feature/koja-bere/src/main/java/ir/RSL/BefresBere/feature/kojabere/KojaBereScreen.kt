@@ -167,7 +167,7 @@ private fun ProviderConnectionsScreen(
                                         scope.launch {
                                             val method = when (providerId) {
                                                 "telegram.bot" -> "getMe"
-                                                "sms.gateway" -> "test"
+                                                "email.smtp", "instagram.graph", "whatsapp.cloud", "sms.gateway" -> "test"
                                                 else -> null
                                             }
                                             val result = client.execute(IntegrationAction(connection.id, method))
@@ -211,7 +211,12 @@ private fun ProviderConnectionEditor(
     var name by remember(initial) { mutableStateOf(initial?.name.orEmpty()) }
     var endpoint by remember(initial) { mutableStateOf(initial?.baseUrl.orEmpty()) }
     var secret by remember(initial) { mutableStateOf(initial?.secret.orEmpty()) }
-    var method by remember(initial) { mutableStateOf(initial?.method ?: if (providerId == "telegram.bot") "sendMessage" else "GET") }
+    var method by remember(initial) { mutableStateOf(initial?.method ?: when (providerId) {
+        "telegram.bot" -> "sendMessage"
+        "email.smtp" -> "send"
+        "instagram.graph", "whatsapp.cloud" -> "sendMessage"
+        else -> "GET"
+    }) }
     var authText by remember(initial) { mutableStateOf(initial?.authType?.name ?: "NONE") }
     var apiHeader by remember(initial) { mutableStateOf(initial?.apiKeyHeader ?: "X-API-Key") }
     var headers by remember(initial) { mutableStateOf(initial?.headersJson ?: "{}") }
