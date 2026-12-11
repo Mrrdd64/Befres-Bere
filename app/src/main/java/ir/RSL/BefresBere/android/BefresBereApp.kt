@@ -252,7 +252,7 @@ fun BefresBereApp(
                         Destination.SETTINGS -> ProductSettingsScreen(themeMode, onThemeModeChange)
                         Destination.KOJA_BERE -> ProductKojaBereScreen()
                         Destination.MODULES -> ModuleManagerScreen(enabledModuleIds, onEnabledModuleIdsChanged)
-                        Destination.MOLAZEM -> MolazemScreen(automationRepository)
+                        Destination.MOLAZEM -> MolazemScreen(automationRepository, integrationClient.connections())
                         Destination.CHAPARKHANE -> ChaparkhaneScreen(dispatchScheduler) { scheduleDispatchWork(context, 0L) }
                         Destination.AJAN -> AjanScreen(operationMonitor)
                     }
