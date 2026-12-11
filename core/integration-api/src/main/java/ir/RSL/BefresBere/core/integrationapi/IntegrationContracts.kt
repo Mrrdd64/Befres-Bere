@@ -44,14 +44,14 @@ object IntegrationProviderCatalog {
             ProviderAvailability.DEVELOPMENT_REQUIRED, setOf(IntegrationCapability.MULTIPLE_CONNECTIONS)
         ),
         IntegrationProviderInfo(
-            "instagram.graph", "اینستاگرام", "اتصال پیام‌رسانی حرفه‌ای متا",
-            "به حساب حرفه‌ای، اپ Meta، توکن دسترسی و مجوزهای تأییدشده نیاز دارد. دریافت رویداد از Webhook متا به endpoint عمومی نیاز دارد؛ روی گوشی به‌تنهایی قابل میزبانی نیست.",
-            ProviderAvailability.LIMITED, setOf(IntegrationCapability.MULTIPLE_CONNECTIONS)
+            "instagram.graph", "اینستاگرام", "ارسال پیام با Instagram Messaging API از طریق Meta Graph",
+            "برای ارسال: حساب حرفه‌ای واجد شرایط، شناسه حساب، Page Access Token و مجوزهای تأییدشده Meta لازم است. این اتصال ارسال پیام و رسانه با بدنه رسمی API را پشتیبانی می‌کند. دریافت پیام به Webhook عمومی Meta نیاز دارد و روی گوشی به‌تنهایی میزبانی نمی‌شود.",
+            ProviderAvailability.LIMITED, setOf(IntegrationCapability.OUTBOUND_ACTIONS, IntegrationCapability.OUTBOUND_MEDIA, IntegrationCapability.MULTIPLE_CONNECTIONS)
         ),
         IntegrationProviderInfo(
-            "whatsapp.cloud", "واتساپ", "WhatsApp Business Platform / Cloud API",
-            "به حساب Meta Business، شماره ثبت‌شده، Phone Number ID، شناسه حساب و توکن دسترسی نیاز دارد. دریافت Webhook به endpoint عمومی نیازمند است.",
-            ProviderAvailability.LIMITED, setOf(IntegrationCapability.MULTIPLE_CONNECTIONS)
+            "whatsapp.cloud", "واتساپ", "ارسال پیام با WhatsApp Business Platform / Cloud API",
+            "برای ارسال: حساب WhatsApp Business، Phone Number ID، توکن دسترسی و نسخه Graph API لازم است. ارسال متن و رسانه از طریق بدنه رسمی messages انجام می‌شود. دریافت پیام و وضعیت‌ها به Webhook عمومی Meta نیاز دارد و روی گوشی به‌تنهایی میزبانی نمی‌شود.",
+            ProviderAvailability.LIMITED, setOf(IntegrationCapability.OUTBOUND_ACTIONS, IntegrationCapability.OUTBOUND_MEDIA, IntegrationCapability.MULTIPLE_CONNECTIONS)
         ),
         IntegrationProviderInfo(
             "email.smtp", "ایمیل", "اتصال ایمیل با SMTP و IMAP",
