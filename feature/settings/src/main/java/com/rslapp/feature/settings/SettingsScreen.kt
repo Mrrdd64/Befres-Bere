@@ -1,4 +1,4 @@
-package com.rslapp.feature.settings
+package ir.RSL.BefresBere.feature.settings
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -26,7 +26,7 @@ fun SettingsScreen(
         Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
             Text("تنظیمات", style = MaterialTheme.typography.headlineMedium)
             Text(
-                "شخصی‌سازی تجربه کار با RSLAPP",
+                "شخصی‌سازی تجربه کار با بفرس بره",
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 style = MaterialTheme.typography.bodyMedium
             )
@@ -57,7 +57,7 @@ fun SettingsScreen(
         ) {
             Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("درباره برنامه", style = MaterialTheme.typography.titleMedium)
-                DetailRow("نام برنامه", "RSLAPP")
+                DetailRow("نام برنامه", "بفرس بره")
                 DetailRow("نسخه", "0.1.0")
                 DetailRow("حداقل اندروید", "Android 8.0")
             }
