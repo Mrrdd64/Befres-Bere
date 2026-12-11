@@ -42,6 +42,7 @@ class IntegrationRuntime private constructor(context: Context) : IntegrationClie
         CustomHttpProvider.ID to CustomHttpProvider(),
         "website.rest" to CustomHttpProvider(),
         TelegramBotProvider.ID to TelegramBotProvider(preferences),
+        "bale.bot" to TelegramBotProvider(preferences, "bale.bot", "https://tapi.bale.ai/bot"),
         "whatsapp.cloud" to MetaMessagingProvider("whatsapp.cloud", isWhatsApp = true),
         "instagram.graph" to MetaMessagingProvider("instagram.graph", isWhatsApp = false),
         "email.smtp" to EmailProvider(preferences),
@@ -58,7 +59,7 @@ class IntegrationRuntime private constructor(context: Context) : IntegrationClie
         when (connection.providerId) {
             CustomHttpProvider.ID, "website.rest", "sms.gateway" ->
                 require(connection.baseUrl.startsWith("https://", true)) { "فقط آدرس HTTPS مجاز است." }
-            TelegramBotProvider.ID -> {
+            TelegramBotProvider.ID, "bale.bot" -> {
                 require(connection.secret.isNotBlank()) { "توکن ربات تلگرام الزامی است." }
                 require(connection.baseUrl.isNotBlank()) { "شناسه چت یا مقصد الزامی است." }
             }
@@ -86,7 +87,9 @@ class IntegrationRuntime private constructor(context: Context) : IntegrationClie
         val updated = connections().filterNot { it.id == connectionId }
         synchronized(this) {
             preferences.edit().putString(DATA_KEY, encryptConnections(updated))
-                .remove("telegram_offset_$connectionId").apply()
+                .remove("telegram_offset_$connectionId")
+                .remove("bot_offset_telegram.bot_$connectionId")
+                .remove("bot_offset_bale.bot_$connectionId").apply()
         }
     }
 
@@ -262,9 +265,10 @@ class IntegrationRuntime private constructor(context: Context) : IntegrationClie
 }
 
 private class TelegramBotProvider(
-    private val preferences: android.content.SharedPreferences
+    private val preferences: android.content.SharedPreferences,
+    override val id: String = ID,
+    private val apiBase: String = "https://api.telegram.org/bot"
 ) : IntegrationProvider {
-    override val id = ID
     override val capabilities = setOf(
         IntegrationCapability.OUTBOUND_ACTIONS, IntegrationCapability.OUTBOUND_MEDIA,
         IntegrationCapability.INBOUND_EVENTS, IntegrationCapability.MULTIPLE_CONNECTIONS,
@@ -274,7 +278,7 @@ private class TelegramBotProvider(
     override suspend fun execute(connection: IntegrationConnection, action: IntegrationAction): IntegrationActionResult =
         withContext(Dispatchers.IO) {
             val method = (action.method ?: connection.method).ifBlank { "sendMessage" }
-            require(method in setOf("getMe", "sendMessage", "sendPhoto", "sendDocument")) {
+            require(method in setOf("getMe", "sendMessage", "sendPhoto", "sendDocument", "sendAudio", "sendVideo", "sendVoice", "sendAnimation", "sendMediaGroup", "sendLocation", "sendContact")) {
                 "متد تلگرام پشتیبانی نمی‌شود."
             }
             val payload = JSONObject(action.body ?: connection.bodyTemplate.ifBlank { "{}" })
@@ -284,10 +288,10 @@ private class TelegramBotProvider(
 
     suspend fun poll(connection: IntegrationConnection, publish: (IntegrationEvent) -> Unit): IntegrationActionResult =
         withContext(Dispatchers.IO) {
-            val key = "telegram_offset_" + connection.id
+            val key = "bot_offset_" + id + "_" + connection.id
             val offset = preferences.getLong(key, 0L)
             val query = if (offset > 0) "?offset=$offset&timeout=20" else "?timeout=20"
-            val result = request("https://api.telegram.org/bot" + connection.secret + "/getUpdates" + query, null)
+            val result = request(apiBase + connection.secret + "/getUpdates" + query, null)
             if (!result.success) return@withContext result
             val response = JSONObject(result.responseBody)
             val updates = response.optJSONArray("result") ?: JSONArray()
@@ -318,7 +322,7 @@ private class TelegramBotProvider(
         }
 
     private fun call(token: String, method: String, payload: JSONObject): IntegrationActionResult =
-        request("https://api.telegram.org/bot$token/$method", payload)
+        request(apiBase + token + "/" + method, payload)
 
     private fun request(url: String, payload: JSONObject?): IntegrationActionResult {
         val connection = (URL(url).openConnection() as HttpURLConnection).apply {
