@@ -18,9 +18,9 @@ Every GitHub Release must include `update.json` and the APK named by its `apkNam
 
 ```json
 {
-  "versionCode": 7,
-  "versionName": "0.7.0",
-  "apkName": "RSLAPP-v0.7.0.apk",
+  "versionCode": 1,
+  "versionName": "1.0.0",
+  "apkName": "Befres-Bere-v1.0.0.apk",
   "sha256": "<64 lowercase hexadecimal characters>",
   "changelog": "Release notes"
 }
@@ -40,9 +40,9 @@ Downloads are streamed to the app cache, have a 250 MiB upper bound, report byte
 
 Each fork must configure a new signing key using the following repository secrets:
 
-- `RSLAPP_KEYSTORE_BASE64`
-- `RSLAPP_STORE_PASSWORD`
-- `RSLAPP_KEY_ALIAS`
-- `RSLAPP_KEY_PASSWORD`
+- `BEFRES_BERE_KEYSTORE_BASE64`
+- `BEFRES_BERE_STORE_PASSWORD`
+- `BEFRES_BERE_KEY_ALIAS`
+- `BEFRES_BERE_KEY_PASSWORD`
 
 Do not reuse the parent repository's key. Do not commit credentials.
