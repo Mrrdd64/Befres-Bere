@@ -54,6 +54,11 @@ private fun ProviderCatalogScreen(connections: List<IntegrationConnection>, onOp
                             Text(provider.title, style = MaterialTheme.typography.titleMedium)
                             Text(provider.description, style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(
+                                provider.capabilities.joinToString(" • ") { capabilityLabel(it) }.ifBlank { "قابلیت اجرایی هنوز فعال نیست" },
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.secondary
+                            )
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 StatusLabel(provider.availability)
                                 Text("$count اتصال", style = MaterialTheme.typography.labelSmall,
@@ -66,6 +71,15 @@ private fun ProviderCatalogScreen(connections: List<IntegrationConnection>, onOp
             }
         }
     }
+}
+
+private fun capabilityLabel(capability: IntegrationCapability): String = when (capability) {
+    IntegrationCapability.OUTBOUND_ACTIONS -> "ارسال پیام/درخواست"
+    IntegrationCapability.OUTBOUND_MEDIA -> "ارسال رسانه"
+    IntegrationCapability.INBOUND_EVENTS -> "دریافت رویداد"
+    IntegrationCapability.INBOUND_MEDIA -> "دریافت رسانه"
+    IntegrationCapability.MULTIPLE_CONNECTIONS -> "چند اتصال"
+    IntegrationCapability.POLLING -> "دریافت دوره‌ای"
 }
 
 @Composable
