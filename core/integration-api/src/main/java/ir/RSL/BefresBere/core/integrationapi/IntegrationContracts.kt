@@ -35,7 +35,7 @@ object IntegrationProviderCatalog {
             "از BotFather توکن ربات را بگیر. برای ارسال، شناسه عددی چت یا شناسه کانال عمومی را وارد کن. برای دریافت پیام، ربات نباید Webhook فعال داشته باشد؛ دریافت در این نسخه با polling انجام می‌شود.",
             ProviderAvailability.READY,
             setOf(IntegrationCapability.OUTBOUND_ACTIONS, IntegrationCapability.OUTBOUND_MEDIA,
-                IntegrationCapability.INBOUND_EVENTS, IntegrationCapability.INBOUND_MEDIA, IntegrationCapability.MULTIPLE_CONNECTIONS,
+                IntegrationCapability.INBOUND_EVENTS, IntegrationCapability.MULTIPLE_CONNECTIONS,
                 IntegrationCapability.POLLING)
         ),
         IntegrationProviderInfo(
