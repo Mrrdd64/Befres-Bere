@@ -304,14 +304,16 @@ private class TelegramBotProvider(
                     ?: update.optJSONObject("edited_message")
                     ?: update.optJSONObject("channel_post")
                     ?: update.optJSONObject("callback_query")
+                    ?: update.optJSONObject("pre_checkout_query")
                 publish(IntegrationEvent(
-                    id = "telegram:${connection.id}:$updateId",
-                    connectionId = connection.id, providerId = ID,
+                    id = "${id}:${connection.id}:$updateId",
+                    connectionId = connection.id, providerId = id,
                     type = when {
-                        update.has("callback_query") -> "telegram.callback_query"
-                        update.has("channel_post") -> "telegram.channel_post"
-                        update.has("edited_message") -> "telegram.edited_message"
-                        else -> "telegram.message"
+                        update.has("callback_query") -> "${id}.callback_query"
+                        update.has("pre_checkout_query") -> "${id}.pre_checkout_query"
+                        update.has("channel_post") -> "${id}.channel_post"
+                        update.has("edited_message") -> "${id}.edited_message"
+                        else -> "${id}.message"
                     },
                     payload = (message ?: update).toString(),
                     occurredAtEpochMillis = System.currentTimeMillis()
