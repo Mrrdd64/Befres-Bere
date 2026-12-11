@@ -10,6 +10,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.heightIn
 import ir.RSL.BefresBere.core.integrationapi.*
 import ir.RSL.BefresBere.core.integrationruntime.IntegrationRuntime
 import kotlinx.coroutines.launch
@@ -140,7 +144,7 @@ private fun ConnectionEditor(
         onDismissRequest = onDismiss,
         title = { Text(if (initial == null) "اتصال سفارشی جدید" else "ویرایش اتصال") },
         text = {
-            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+            Column(Modifier.fillMaxWidth().heightIn(max = 520.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(7.dp)) {
                 OutlinedTextField(name, { name = it }, label = { Text("نام اتصال") }, singleLine = true)
                 OutlinedTextField(url, { url = it }, label = { Text("آدرس کامل API (HTTPS)") }, singleLine = true)
                 OutlinedTextField(method, { method = it.uppercase() }, label = { Text("متد: GET / POST / PUT / DELETE") }, singleLine = true)
@@ -149,7 +153,7 @@ private fun ConnectionEditor(
                     OutlinedTextField(keyHeader, { keyHeader = it }, label = { Text("نام Header کلید") }, singleLine = true)
                 }
                 if (auth != IntegrationAuthType.NONE) {
-                    OutlinedTextField(secret, { secret = it }, label = { Text("کلید / توکن") }, singleLine = true)
+                    OutlinedTextField(secret, { secret = it }, label = { Text("کلید / توکن") }, singleLine = true, visualTransformation = PasswordVisualTransformation())
                 }
                 OutlinedTextField(headers, { headers = it }, label = { Text("Headers در قالب JSON") }, minLines = 2, maxLines = 3)
                 OutlinedTextField(body, { body = it }, label = { Text("بدنه درخواست JSON") }, minLines = 2, maxLines = 4)
