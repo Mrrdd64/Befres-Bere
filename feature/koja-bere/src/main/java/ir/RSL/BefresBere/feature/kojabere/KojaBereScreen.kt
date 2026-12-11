@@ -48,7 +48,7 @@ private fun ProviderCatalogScreen(connections: List<IntegrationConnection>, onOp
         LazyColumn(verticalArrangement = Arrangement.spacedBy(9.dp)) {
             items(IntegrationProviderCatalog.all, key = { it.id }) { provider ->
                 val count = connections.count { it.providerId == provider.id }
-                Card(onClick = { onOpen(provider.id) }, modifier = Modifier.fillMaxWidth()) {
+                Card(Modifier.fillMaxWidth(), onClick = { onOpen(provider.id) }) {
                     Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Text(provider.title, style = MaterialTheme.typography.titleMedium)

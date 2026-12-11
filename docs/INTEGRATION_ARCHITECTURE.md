@@ -27,7 +27,7 @@
 
 ## Android delivery constraints
 - Telegram getUpdates and webhooks are mutually exclusive. This phone-side implementation uses getUpdates and therefore requires that no webhook is configured for the bot.
-- Polling while the integration screen is open is foreground-only in this increment. Reliable background polling needs an Android-appropriate execution strategy and must respect Doze and OS limits.
+- Telegram polling runs quickly while its provider page is open and is also scheduled in the background through WorkManager at Android’s minimum 15-minute periodic interval. Background execution can be delayed by Doze, battery optimization and network constraints; this is best-effort delivery, not real-time push.
 - WorkManager periodic work has a 15-minute minimum interval and can be delayed by battery optimizations; it is not real-time messaging.
 - Public webhook delivery from Meta products or websites requires a public HTTPS endpoint. A phone without a reachable public endpoint cannot directly receive those webhooks. A polling/realtime provider-supported alternative or a relay would be required.
 

@@ -14,5 +14,5 @@ android {
 
 dependencies {
     api(project(":core:integration-api"))
-    implementation(libs.kotlinx.coroutines.android)
+    implementation(libs.kotlinx.coroutines.android)\n    implementation(libs.androidx.work.runtime.ktx)
 }

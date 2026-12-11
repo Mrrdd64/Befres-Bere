@@ -25,7 +25,7 @@ class IntegrationRuntime private constructor(context: Context) : IntegrationClie
     private val appContext = context.applicationContext
     private val preferences = appContext.getSharedPreferences("integration_connections", Context.MODE_PRIVATE)
     private val eventBus = MutableSharedFlow<IntegrationEvent>(extraBufferCapacity = 64)
-    private val providers: Map<String, IntegrationProvider> = mapOf(
+    init { TelegramPollingWorker.schedule(appContext) }\n\n    private val providers: Map<String, IntegrationProvider> = mapOf(
         CustomHttpProvider.ID to CustomHttpProvider(),\n        "website.rest" to CustomHttpProvider(),
         TelegramBotProvider.ID to TelegramBotProvider(preferences)
     )
@@ -160,7 +160,7 @@ private class TelegramBotProvider(
     override val id = ID
     override val capabilities = setOf(
         IntegrationCapability.OUTBOUND_ACTIONS, IntegrationCapability.OUTBOUND_MEDIA,
-        IntegrationCapability.INBOUND_EVENTS, IntegrationCapability.MULTIPLE_CONNECTIONS,
+        IntegrationCapability.INBOUND_EVENTS, IntegrationCapability.INBOUND_MEDIA, IntegrationCapability.MULTIPLE_CONNECTIONS,
         IntegrationCapability.POLLING
     )
 
