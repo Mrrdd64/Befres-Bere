@@ -115,7 +115,7 @@ private fun ProviderConnectionsScreen(
     val scope = rememberCoroutineScope()
 
     LaunchedEffect(providerId, ownConnections.map { it.id to it.enabled }) {
-        if (providerId == "telegram.bot") {
+        if (providerId in setOf("telegram.bot", "email.smtp")) {
             while (isActive) {
                 ownConnections.filter { it.enabled }.forEach { connection -> client.pollIncomingEvents(connection.id) }
                 delay(5000)
@@ -131,8 +131,8 @@ private fun ProviderConnectionsScreen(
         Text(provider.description, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Text(provider.guide, style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant)
-        if (providerId == "telegram.bot") {
-            Text("دریافت پیام‌ها هنگام باز بودن صفحه سریع‌تر انجام می‌شود. در پس‌زمینه، WorkManager با فاصله حداقل ۱۵ دقیقه تلاش می‌کند؛ اجرای آن ممکن است به‌دلیل محدودیت‌های اندروید به تأخیر بیفتد.",
+        if (providerId in setOf("telegram.bot", "email.smtp")) {
+            Text("دریافت هنگام باز بودن صفحه سریع‌تر انجام می‌شود. در پس‌زمینه، WorkManager با فاصله حداقل ۱۵ دقیقه تلاش می‌کند؛ اجرای آن ممکن است به‌دلیل محدودیت‌های اندروید به تأخیر بیفتد.",
                 style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.tertiary)
         }
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -212,9 +212,10 @@ private fun ProviderConnectionEditor(
     var apiHeader by remember(initial) { mutableStateOf(initial?.apiKeyHeader ?: "X-API-Key") }
     var headers by remember(initial) { mutableStateOf(initial?.headersJson ?: "{}") }
     var body by remember(initial) { mutableStateOf(initial?.bodyTemplate ?: "{}") }
-    var fieldA by remember(initial) { mutableStateOf(config.optString("apiVersion", config.optString("fieldA", if (providerId in setOf("instagram.graph", "whatsapp.cloud")) "v27.0" else ""))) }
-    var fieldB by remember(initial) { mutableStateOf(config.optString("fieldB")) }
-    var fieldC by remember(initial) { mutableStateOf(config.optString("fieldC")) }
+    var fieldA by remember(initial) { mutableStateOf(config.optString("apiVersion", config.optString("smtpPort", config.optString("fieldA", if (providerId in setOf("instagram.graph", "whatsapp.cloud")) "v27.0" else if (providerId == "email.smtp") "587" else "")))) }
+    var fieldB by remember(initial) { mutableStateOf(config.optString("username", config.optString("fieldB"))) }
+    var fieldC by remember(initial) { mutableStateOf(config.optString("imapHost", config.optString("fieldC"))) }
+    var fieldD by remember(initial) { mutableStateOf(config.optString("imapPort", "993")) }
     var error by remember { mutableStateOf<String?>(null) }
 
     AlertDialog(
@@ -262,6 +263,8 @@ private fun ProviderConnectionEditor(
                         HelpField(fieldB, { fieldB = it }, "نام کاربری ایمیل", "معمولاً نشانی کامل ایمیل.")
                         HelpField(secret, { secret = it }, "App Password", "رمز اختصاصی برنامه؛ رمز اصلی حساب را وارد نکن.", true)
                         HelpField(fieldC, { fieldC = it }, "IMAP Host", "برای دریافت ایمیل، میزبان IMAP را جداگانه وارد کن.")
+                        HelpField(fieldD, { fieldD = it }, "IMAP Port", "در این نسخه اتصال امن IMAP روی پورت 993 پشتیبانی می‌شود.")
+                        HelpField(body, { body = it }, "بدنه ایمیل JSON", "نمونه: {\"to\":\"user@example.com\",\"subject\":\"عنوان\",\"text\":\"متن پیام\"}. برای HTML از فیلد html استفاده کن.")
                     }
                     "sms.gateway" -> {
                         HelpField(endpoint, { endpoint = it }, "آدرس HTTPS درگاه", "endpoint ارسال پیامک را از مستندات پنل ارائه‌دهنده بگیر.")
@@ -285,6 +288,13 @@ private fun ProviderConnectionEditor(
                     name.isBlank() -> "نام اتصال را وارد کن."
                     providerId in setOf("telegram.bot", "bale.bot") && secret.isBlank() -> "توکن ربات الزامی است."
                     providerId == "telegram.bot" && endpoint.isBlank() -> "شناسه مقصد الزامی است."
+                    providerId == "email.smtp" && endpoint.isBlank() -> "SMTP Host الزامی است."
+                    providerId == "email.smtp" && secret.isBlank() -> "App Password الزامی است."
+                    providerId == "email.smtp" && !fieldB.contains("@") -> "نام کاربری باید نشانی ایمیل کامل باشد."
+                    providerId == "email.smtp" && fieldA.toIntOrNull() !in setOf(465, 587) -> "SMTP Port باید 465 یا 587 باشد."
+                    providerId == "email.smtp" && fieldC.isBlank() -> "IMAP Host الزامی است."
+                    providerId == "email.smtp" && fieldD.toIntOrNull() != 993 -> "IMAP Port باید 993 باشد."
+                    providerId == "email.smtp" && runCatching { JSONObject(body.ifBlank { "{}" }) }.isFailure -> "بدنه ایمیل باید JSON معتبر باشد."
                     providerId in setOf("custom.http", "website.rest", "sms.gateway") &&
                         !endpoint.startsWith("https://", true) -> "آدرس باید HTTPS باشد."
                     providerId == "custom.http" && method !in setOf("GET", "POST", "PUT", "DELETE") -> "متد HTTP معتبر نیست."
