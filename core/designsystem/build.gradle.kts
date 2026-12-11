@@ -3,7 +3,7 @@ plugins {
     alias(libs.plugins.kotlin.compose)
 }
 android {
-    namespace = "com.rslapp.designsystem"
+    namespace = "ir.RSL.BefresBere.designsystem"
     compileSdk = 37
     defaultConfig { minSdk = 26 }
     buildFeatures { compose = true }
