@@ -67,9 +67,10 @@ object IntegrationProviderCatalog {
             setOf(IntegrationCapability.OUTBOUND_ACTIONS, IntegrationCapability.MULTIPLE_CONNECTIONS)
         ),
         IntegrationProviderInfo(
-            "sms.gateway", "پیامک", "اتصال درگاه پیامکی اینترنتی",
-            "نام کاربری یا API Key و endpoint را از پنل ارائه‌دهنده پیامک بگیر. این روش با ارسال پیامک از سیم‌کارت گوشی متفاوت است.",
-            ProviderAvailability.DEVELOPMENT_REQUIRED, setOf(IntegrationCapability.MULTIPLE_CONNECTIONS)
+            "sms.gateway", "پیامک", "ارسال از طریق درگاه پیامکی HTTPS",
+            "برای هر ارائه‌دهنده، endpoint، متد، احراز هویت، headers و بدنه JSON را مطابق مستندات همان پنل تنظیم کن. این روش با ارسال پیامک از سیم‌کارت گوشی متفاوت است؛ دریافت وضعیت/پیامک ورودی فقط در صورت ارائه API قابل Polling یا Webhook عمومی ممکن است.",
+            ProviderAvailability.CONFIGURATION_REQUIRED,
+            setOf(IntegrationCapability.OUTBOUND_ACTIONS, IntegrationCapability.MULTIPLE_CONNECTIONS)
         ),
         IntegrationProviderInfo(
             "custom.http", "سفارشی", "اتصال REST دلخواه با HTTPS",
