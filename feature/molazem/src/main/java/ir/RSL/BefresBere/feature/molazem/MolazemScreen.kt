@@ -16,10 +16,10 @@ fun MolazemScreen(repository: AutomationRepository, modifier: Modifier = Modifie
     var editingId by remember { mutableStateOf<String?>(null) }
     var name by remember { mutableStateOf("") }
     var provider by remember { mutableStateOf("telegram.bot") }
-    var eventType by remember { mutableStateOf("message.received") }
+    var eventType by remember { mutableStateOf("telegram.bot.message") }
     var filter by remember { mutableStateOf("{}") }
     var connection by remember { mutableStateOf("") }
-    var method by remember { mutableStateOf("POST") }
+    var method by remember { mutableStateOf("sendMessage") }
     var body by remember { mutableStateOf("{\"text\":\"پیام جدید دریافت شد\"}") }
     var error by remember { mutableStateOf<String?>(null) }
     val definitions = remember(refresh) { repository.all() }
