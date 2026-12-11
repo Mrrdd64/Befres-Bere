@@ -13,6 +13,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
+import java.net.URLEncoder
 import java.security.KeyStore
 import java.util.UUID
 import javax.crypto.Cipher
@@ -21,9 +22,13 @@ import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 
 class IntegrationRuntime private constructor(context: Context) : IntegrationClient {
-    private val preferences = context.applicationContext.getSharedPreferences("integration_connections", Context.MODE_PRIVATE)
+    private val appContext = context.applicationContext
+    private val preferences = appContext.getSharedPreferences("integration_connections", Context.MODE_PRIVATE)
     private val eventBus = MutableSharedFlow<IntegrationEvent>(extraBufferCapacity = 64)
-    private val providers: Map<String, IntegrationProvider> = mapOf(CustomHttpProvider.ID to CustomHttpProvider())
+    private val providers: Map<String, IntegrationProvider> = mapOf(
+        CustomHttpProvider.ID to CustomHttpProvider(),
+        TelegramBotProvider.ID to TelegramBotProvider(preferences)
+    )
 
     override fun connections(): List<IntegrationConnection> = synchronized(this) {
         runCatching { decryptConnections(preferences.getString(DATA_KEY, null)) }.getOrElse { emptyList() }
@@ -31,15 +36,25 @@ class IntegrationRuntime private constructor(context: Context) : IntegrationClie
 
     override fun saveConnection(connection: IntegrationConnection) {
         require(connection.id.isNotBlank() && connection.name.isNotBlank())
-        require(connection.providerId == CustomHttpProvider.ID)
-        require(connection.baseUrl.startsWith("https://", true)) { "Only HTTPS endpoints are allowed." }
+        require(IntegrationProviderCatalog.find(connection.providerId) != null) { "Provider ناشناخته است." }
+        when (connection.providerId) {
+            CustomHttpProvider.ID, "website.rest" ->
+                require(connection.baseUrl.startsWith("https://", true)) { "فقط آدرس HTTPS مجاز است." }
+            TelegramBotProvider.ID -> {
+                require(connection.secret.isNotBlank()) { "توکن ربات تلگرام الزامی است." }
+                require(connection.baseUrl.isNotBlank()) { "شناسه چت یا مقصد الزامی است." }
+            }
+        }
         val updated = connections().filterNot { it.id == connection.id } + connection
         synchronized(this) { preferences.edit().putString(DATA_KEY, encryptConnections(updated)).apply() }
     }
 
     override fun deleteConnection(connectionId: String) {
         val updated = connections().filterNot { it.id == connectionId }
-        synchronized(this) { preferences.edit().putString(DATA_KEY, encryptConnections(updated)).apply() }
+        synchronized(this) {
+            preferences.edit().putString(DATA_KEY, encryptConnections(updated))
+                .remove("telegram_offset_$connectionId").apply()
+        }
     }
 
     override suspend fun execute(action: IntegrationAction): IntegrationActionResult {
@@ -47,7 +62,7 @@ class IntegrationRuntime private constructor(context: Context) : IntegrationClie
             ?: return IntegrationActionResult(false, error = "اتصال موردنظر پیدا نشد.")
         if (!connection.enabled) return IntegrationActionResult(false, error = "این اتصال غیرفعال است.")
         val provider = providers[connection.providerId]
-            ?: return IntegrationActionResult(false, error = "Provider پشتیبانی نمی‌شود.")
+            ?: return IntegrationActionResult(false, error = "این Provider هنوز adapter اجرایی ندارد.")
         val result = runCatching { provider.execute(connection, action) }
             .getOrElse { IntegrationActionResult(false, error = it.message ?: "خطای نامشخص") }
         publishEvent(IntegrationEvent(
@@ -61,6 +76,20 @@ class IntegrationRuntime private constructor(context: Context) : IntegrationClie
         return result
     }
 
+    override suspend fun pollIncomingEvents(connectionId: String): IntegrationActionResult {
+        val connection = connections().firstOrNull { it.id == connectionId }
+            ?: return IntegrationActionResult(false, error = "اتصال موردنظر پیدا نشد.")
+        if (!connection.enabled) return IntegrationActionResult(false, error = "این اتصال غیرفعال است.")
+        val provider = providers[connection.providerId]
+            ?: return IntegrationActionResult(false, error = "دریافت رویداد برای این Provider پیاده‌سازی نشده است.")
+        if (IntegrationCapability.INBOUND_EVENTS !in provider.capabilities)
+            return IntegrationActionResult(false, error = "این Provider دریافت رویداد ورودی ندارد.")
+        return runCatching {
+            (provider as? TelegramBotProvider)?.poll(connection) { event -> publishEvent(event) }
+                ?: IntegrationActionResult(false, error = "Polling برای این Provider در دسترس نیست.")
+        }.getOrElse { IntegrationActionResult(false, error = it.message ?: "خطای دریافت رویداد") }
+    }
+
     override fun observeEvents(): Flow<IntegrationEvent> = eventBus
     override fun publishEvent(event: IntegrationEvent) { eventBus.tryEmit(event) }
 
@@ -71,7 +100,8 @@ class IntegrationRuntime private constructor(context: Context) : IntegrationClie
                 .put("name", c.name).put("baseUrl", c.baseUrl).put("method", c.method)
                 .put("authType", c.authType.name).put("secret", c.secret)
                 .put("apiKeyHeader", c.apiKeyHeader).put("headersJson", c.headersJson)
-                .put("bodyTemplate", c.bodyTemplate).put("enabled", c.enabled))
+                .put("bodyTemplate", c.bodyTemplate).put("enabled", c.enabled)
+                .put("configJson", c.configJson))
         }
         val cipher = Cipher.getInstance(TRANSFORMATION)
         cipher.init(Cipher.ENCRYPT_MODE, getOrCreateKey())
@@ -95,7 +125,7 @@ class IntegrationRuntime private constructor(context: Context) : IntegrationClie
                     .getOrDefault(IntegrationAuthType.NONE),
                 secret = o.optString("secret", ""), apiKeyHeader = o.optString("apiKeyHeader", "X-API-Key"),
                 headersJson = o.optString("headersJson", "{}"), bodyTemplate = o.optString("bodyTemplate", "{}"),
-                enabled = o.optBoolean("enabled", true))
+                enabled = o.optBoolean("enabled", true), configJson = o.optString("configJson", "{}"))
         }
     }
 
@@ -122,6 +152,93 @@ class IntegrationRuntime private constructor(context: Context) : IntegrationClie
             instance ?: IntegrationRuntime(context).also { instance = it }
         }
     }
+}
+
+private class TelegramBotProvider(
+    private val preferences: android.content.SharedPreferences
+) : IntegrationProvider {
+    override val id = ID
+    override val capabilities = setOf(
+        IntegrationCapability.OUTBOUND_ACTIONS, IntegrationCapability.OUTBOUND_MEDIA,
+        IntegrationCapability.INBOUND_EVENTS, IntegrationCapability.MULTIPLE_CONNECTIONS,
+        IntegrationCapability.POLLING
+    )
+
+    override suspend fun execute(connection: IntegrationConnection, action: IntegrationAction): IntegrationActionResult =
+        withContext(Dispatchers.IO) {
+            val method = (action.method ?: connection.method).ifBlank { "sendMessage" }
+            require(method in setOf("getMe", "sendMessage", "sendPhoto", "sendDocument")) {
+                "متد تلگرام پشتیبانی نمی‌شود."
+            }
+            val payload = JSONObject(action.body ?: connection.bodyTemplate.ifBlank { "{}" })
+            if (method != "getMe" && !payload.has("chat_id")) payload.put("chat_id", connection.baseUrl)
+            call(connection.secret, method, payload)
+        }
+
+    suspend fun poll(connection: IntegrationConnection, publish: (IntegrationEvent) -> Unit): IntegrationActionResult =
+        withContext(Dispatchers.IO) {
+            val key = "telegram_offset_" + connection.id
+            val offset = preferences.getLong(key, 0L)
+            val query = if (offset > 0) "?offset=$offset&timeout=0" else "?timeout=0"
+            val result = request("https://api.telegram.org/bot" + connection.secret + "/getUpdates" + query, null)
+            if (!result.success) return@withContext result
+            val response = JSONObject(result.responseBody)
+            val updates = response.optJSONArray("result") ?: JSONArray()
+            var nextOffset = offset
+            for (i in 0 until updates.length()) {
+                val update = updates.getJSONObject(i)
+                val updateId = update.optLong("update_id", -1L)
+                if (updateId >= 0) nextOffset = maxOf(nextOffset, updateId + 1)
+                val message = update.optJSONObject("message")
+                    ?: update.optJSONObject("edited_message")
+                    ?: update.optJSONObject("channel_post")
+                    ?: update.optJSONObject("callback_query")
+                publish(IntegrationEvent(
+                    id = "telegram:$connection.id:$updateId",
+                    connectionId = connection.id, providerId = ID,
+                    type = when {
+                        update.has("callback_query") -> "telegram.callback_query"
+                        update.has("channel_post") -> "telegram.channel_post"
+                        update.has("edited_message") -> "telegram.edited_message"
+                        else -> "telegram.message"
+                    },
+                    payload = (message ?: update).toString(),
+                    occurredAtEpochMillis = System.currentTimeMillis()
+                ))
+            }
+            if (nextOffset > offset) preferences.edit().putLong(key, nextOffset).apply()
+            IntegrationActionResult(true, result.statusCode, "رویدادهای دریافت‌شده: ${updates.length()}")
+        }
+
+    private fun call(token: String, method: String, payload: JSONObject): IntegrationActionResult =
+        request("https://api.telegram.org/bot$token/$method", payload)
+
+    private fun request(url: String, payload: JSONObject?): IntegrationActionResult {
+        val connection = (URL(url).openConnection() as HttpURLConnection).apply {
+            requestMethod = if (payload == null) "GET" else "POST"
+            connectTimeout = 12000
+            readTimeout = 15000
+            instanceFollowRedirects = false
+            setRequestProperty("Accept", "application/json")
+            if (payload != null) {
+                setRequestProperty("Content-Type", "application/json; charset=utf-8")
+                doOutput = true
+            }
+        }
+        return try {
+            if (payload != null) connection.outputStream.use {
+                it.write(payload.toString().toByteArray(Charsets.UTF_8))
+            }
+            val code = connection.responseCode
+            val stream = if (code in 200..399) connection.inputStream else connection.errorStream
+            val body = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
+            val apiOk = runCatching { JSONObject(body).optBoolean("ok", code in 200..299) }.getOrDefault(false)
+            IntegrationActionResult(apiOk && code in 200..299, code, body.take(12000),
+                if (apiOk && code in 200..299) null else "Telegram API: HTTP $code")
+        } finally { connection.disconnect() }
+    }
+
+    companion object { const val ID = "telegram.bot" }
 }
 
 private class CustomHttpProvider : IntegrationProvider {

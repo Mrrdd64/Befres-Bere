@@ -1,31 +1,46 @@
 # Integration Architecture — کجا بره؟
 
 ## Product decisions
-- Event reception runs on the Android phone only.
-- Custom integration has a graphical editor and advanced HTTP/JSON settings.
-- The internal API exposes both events and outbound actions.
-- One provider can have multiple independent connections/accounts.
-- Automation logic belongs to consuming feature modules, not this integration hub.
+- Event reception runs on the Android phone; no user-hosted backend is assumed.
+- Every provider has its own management page and can hold multiple independent connections.
+- Provider is a protocol adapter; Connection is one configured account or endpoint.
+- Feature modules consume only the stable internal IntegrationClient API.
+- Provider catalog availability and capabilities must describe implemented behavior, not merely UI presence.
+- Each field must have contextual help describing its purpose, source, format, example and security notes.
 
-## Boundaries
-- Provider: protocol/driver implementation (for example, Custom HTTP).
-- Connection: one configured account or endpoint under a provider.
-- Integration API: stable contract consumed by other feature modules.
-- Runtime: encrypted local connection storage, provider registry, action execution and event bus.
-- Feature: user interface for managing providers and connections.
+## Version 1.0.3 target
+- Provider catalog: Telegram, Bale, Instagram, WhatsApp, Email, Website and SMS, plus Custom REST.
+- Independent provider pages with create, list, edit, delete, enable/disable and supported connection tests.
+- Encrypted credential storage remains based on the existing Android Keystore AES-GCM key.
+- Incoming event adapters must run on-device and publish normalized events through the internal event bus.
+- Outbound text and media actions are capability-gated per provider.
+- Provider-specific setup guides and field-level help.
+- Preserve the existing application ID, release signing key and 1.0.2 encrypted-connection compatibility.
 
-## Version 1.0.2 scope
-- Multi-connection data model.
-- Android Keystore AES-GCM encryption for stored connection records.
-- Custom HTTPS REST outbound requests using GET, POST, PUT and DELETE.
-- Bearer and API-key authentication, custom JSON headers and JSON request bodies.
-- Redirects are disabled; only HTTPS endpoints are accepted.
-- Internal event contract and in-process event bus.
-- Inbound provider adapters and background polling are not yet shipped. They must be implemented per provider and must obey Android background-execution limits.
+## Implemented in this branch so far
+- A truthful provider catalog with per-provider availability and capability metadata.
+- Backward-compatible optional connection configuration JSON.
+- Telegram Bot API adapter for getMe, sendMessage, sendPhoto and sendDocument.
+- Telegram getUpdates polling that normalizes updates into internal IntegrationEvent records and persists the next update offset per connection.
+- Existing Custom HTTPS REST adapter retained.
+- Other providers are listed with their real prerequisites and explicitly marked as requiring adapter work or external configuration; they are not falsely reported as operational.
+
+## Android delivery constraints
+- Telegram getUpdates and webhooks are mutually exclusive. This phone-side implementation uses getUpdates and therefore requires that no webhook is configured for the bot.
+- Polling while the integration screen is open is foreground-only in this increment. Reliable background polling needs an Android-appropriate execution strategy and must respect Doze and OS limits.
+- WorkManager periodic work has a 15-minute minimum interval and can be delayed by battery optimizations; it is not real-time messaging.
+- Public webhook delivery from Meta products or websites requires a public HTTPS endpoint. A phone without a reachable public endpoint cannot directly receive those webhooks. A polling/realtime provider-supported alternative or a relay would be required.
+
+## Provider notes
+- Telegram: official Bot API.
+- Bale: do not ship guessed endpoints; verify the current official bot API and service limitations before enabling an adapter.
+- Instagram and WhatsApp: Meta business APIs, access tokens, permissions, account eligibility and webhook requirements apply.
+- Email: SMTP outbound and IMAP inbound are separate protocols and credentials/settings.
+- Website: HTTPS REST outbound; inbound requires polling or a reachable realtime channel.
+- SMS: an internet SMS gateway is distinct from sending through the phone SIM; Android permissions and distribution-policy constraints must be reviewed separately.
 
 ## Security
-- Credentials are encrypted at rest using an Android Keystore key.
-- HTTP redirects are disabled to avoid forwarding credentials to a different host.
-- URL user-info is rejected and non-HTTPS URLs are rejected.
-- Sensitive values must not be written to logs.
-- Providers are trusted in-process code, not a sandbox.
+- Credentials are encrypted at rest using the existing Android Keystore key.
+- Never write tokens, passwords or API keys to logs.
+- Reject non-HTTPS endpoints and URL user-info for Custom REST.
+- Provider adapters are trusted in-process code, not a sandbox.

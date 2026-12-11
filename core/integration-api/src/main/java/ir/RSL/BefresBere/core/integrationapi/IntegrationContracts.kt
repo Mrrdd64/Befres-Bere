@@ -4,14 +4,80 @@ import kotlinx.coroutines.flow.Flow
 
 enum class IntegrationCapability {
     OUTBOUND_ACTIONS,
+    OUTBOUND_MEDIA,
     INBOUND_EVENTS,
-    MULTIPLE_CONNECTIONS
+    INBOUND_MEDIA,
+    MULTIPLE_CONNECTIONS,
+    POLLING
 }
 
-enum class IntegrationAuthType {
-    NONE,
-    BEARER,
-    API_KEY
+enum class IntegrationAuthType { NONE, BEARER, API_KEY }
+
+enum class ProviderAvailability { READY, CONFIGURATION_REQUIRED, LIMITED, DEVELOPMENT_REQUIRED }
+
+data class IntegrationProviderInfo(
+    val id: String,
+    val title: String,
+    val description: String,
+    val guide: String,
+    val availability: ProviderAvailability,
+    val capabilities: Set<IntegrationCapability>
+)
+
+/**
+ * The catalog describes real support separately from the presence of a setup screen.
+ * A provider must never be treated as operational only because it appears in the UI.
+ */
+object IntegrationProviderCatalog {
+    val all = listOf(
+        IntegrationProviderInfo(
+            "telegram.bot", "تلگرام", "اتصال ربات تلگرام با Bot API",
+            "از BotFather توکن ربات را بگیر. برای ارسال، شناسه عددی چت یا شناسه کانال عمومی را وارد کن. برای دریافت پیام، ربات نباید Webhook فعال داشته باشد؛ دریافت در این نسخه با polling انجام می‌شود.",
+            ProviderAvailability.READY,
+            setOf(IntegrationCapability.OUTBOUND_ACTIONS, IntegrationCapability.OUTBOUND_MEDIA,
+                IntegrationCapability.INBOUND_EVENTS, IntegrationCapability.MULTIPLE_CONNECTIONS,
+                IntegrationCapability.POLLING)
+        ),
+        IntegrationProviderInfo(
+            "bale.bot", "بله", "اتصال ربات بله",
+            "توکن ربات و شناسه مقصد را فقط از مسیر رسمی و مستندات فعلی بله دریافت کن. تا زمان تأیید endpointها و محدودیت‌های رسمی، این اتصال عملیاتی اعلام نمی‌شود.",
+            ProviderAvailability.DEVELOPMENT_REQUIRED, setOf(IntegrationCapability.MULTIPLE_CONNECTIONS)
+        ),
+        IntegrationProviderInfo(
+            "instagram.graph", "اینستاگرام", "اتصال پیام‌رسانی حرفه‌ای متا",
+            "به حساب حرفه‌ای، اپ Meta، توکن دسترسی و مجوزهای تأییدشده نیاز دارد. دریافت رویداد از Webhook متا به endpoint عمومی نیاز دارد؛ روی گوشی به‌تنهایی قابل میزبانی نیست.",
+            ProviderAvailability.LIMITED, setOf(IntegrationCapability.MULTIPLE_CONNECTIONS)
+        ),
+        IntegrationProviderInfo(
+            "whatsapp.cloud", "واتساپ", "WhatsApp Business Platform / Cloud API",
+            "به حساب Meta Business، شماره ثبت‌شده، Phone Number ID، شناسه حساب و توکن دسترسی نیاز دارد. دریافت Webhook به endpoint عمومی نیازمند است.",
+            ProviderAvailability.LIMITED, setOf(IntegrationCapability.MULTIPLE_CONNECTIONS)
+        ),
+        IntegrationProviderInfo(
+            "email.smtp", "ایمیل", "اتصال ایمیل با SMTP و IMAP",
+            "برای ارسال، میزبان و پورت SMTP و رمز یا App Password لازم است. دریافت با IMAP جداگانه تنظیم می‌شود. از رمز اصلی ایمیل در صورت امکان استفاده نکن.",
+            ProviderAvailability.DEVELOPMENT_REQUIRED, setOf(IntegrationCapability.MULTIPLE_CONNECTIONS)
+        ),
+        IntegrationProviderInfo(
+            "website.rest", "سایت", "اتصال API سایت و سرویس‌های وب",
+            "آدرس HTTPS و روش احراز هویت API را از مستندات سایت بگیر. برای دریافت رویداد، Polling یا یک کانال realtime قابل دسترس از گوشی لازم است.",
+            ProviderAvailability.CONFIGURATION_REQUIRED,
+            setOf(IntegrationCapability.OUTBOUND_ACTIONS, IntegrationCapability.MULTIPLE_CONNECTIONS)
+        ),
+        IntegrationProviderInfo(
+            "sms.gateway", "پیامک", "اتصال درگاه پیامکی اینترنتی",
+            "نام کاربری یا API Key و endpoint را از پنل ارائه‌دهنده پیامک بگیر. این روش با ارسال پیامک از سیم‌کارت گوشی متفاوت است.",
+            ProviderAvailability.DEVELOPMENT_REQUIRED, setOf(IntegrationCapability.MULTIPLE_CONNECTIONS)
+        ),
+        IntegrationProviderInfo(
+            "custom.http", "سفارشی", "اتصال REST دلخواه با HTTPS",
+            "برای سرویس‌هایی که Provider اختصاصی ندارند، endpoint، متد، احراز هویت، header و بدنه JSON را وارد کن.",
+            ProviderAvailability.READY,
+            setOf(IntegrationCapability.OUTBOUND_ACTIONS, IntegrationCapability.MULTIPLE_CONNECTIONS)
+        )
+    )
+
+    fun find(id: String): IntegrationProviderInfo? = all.firstOrNull { it.id == id }
 }
 
 data class IntegrationConnection(
@@ -25,7 +91,8 @@ data class IntegrationConnection(
     val apiKeyHeader: String = "X-API-Key",
     val headersJson: String = "{}",
     val bodyTemplate: String = "{}",
-    val enabled: Boolean = true
+    val enabled: Boolean = true,
+    val configJson: String = "{}"
 )
 
 data class IntegrationAction(
@@ -50,15 +117,14 @@ data class IntegrationEvent(
     val occurredAtEpochMillis: Long
 )
 
-/**
- * Stable internal API. Feature modules depend on this contract, never on a
- * provider's HTTP protocol or implementation details.
- */
+/** Stable internal API. Feature modules never depend on an external protocol. */
 interface IntegrationClient {
     fun connections(): List<IntegrationConnection>
     fun saveConnection(connection: IntegrationConnection)
     fun deleteConnection(connectionId: String)
     suspend fun execute(action: IntegrationAction): IntegrationActionResult
+    suspend fun pollIncomingEvents(connectionId: String): IntegrationActionResult =
+        IntegrationActionResult(false, error = "دریافت رویداد برای این Provider هنوز پیاده‌سازی نشده است.")
     fun observeEvents(): Flow<IntegrationEvent>
     fun publishEvent(event: IntegrationEvent)
 }
@@ -66,8 +132,5 @@ interface IntegrationClient {
 interface IntegrationProvider {
     val id: String
     val capabilities: Set<IntegrationCapability>
-    suspend fun execute(
-        connection: IntegrationConnection,
-        action: IntegrationAction
-    ): IntegrationActionResult
+    suspend fun execute(connection: IntegrationConnection, action: IntegrationAction): IntegrationActionResult
 }
