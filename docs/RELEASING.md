@@ -7,15 +7,15 @@
 در PowerShell ویندوز، در پوشه‌ای امن اجرا کنید:
 
 ```powershell
-keytool -genkeypair -v -keystore rslapp-release.jks -alias rslapp -keyalg RSA -keysize 4096 -validity 10000
+keytool -genkeypair -v -keystore befresbere-release.jks -alias befresbere -keyalg RSA -keysize 4096 -validity 10000
 ```
 
-رمز keystore، رمز کلید و alias را در جای امن نگه دارید. فایل `rslapp-release.jks` را به هیچ مخزن Git اضافه نکنید.
+رمز keystore، رمز کلید و alias را در جای امن نگه دارید. فایل `befresbere-release.jks` را به هیچ مخزن Git اضافه نکنید.
 
 برای تبدیل فایل به Base64 و کپی آن در کلیپ‌بورد:
 
 ```powershell
-[Convert]::ToBase64String([IO.File]::ReadAllBytes("$PWD\rslapp-release.jks")) | Set-Clipboard
+[Convert]::ToBase64String([IO.File]::ReadAllBytes("$PWD\befresbere-release.jks")) | Set-Clipboard
 ```
 
 ## ثبت GitHub Actions Secrets
@@ -26,7 +26,7 @@ keytool -genkeypair -v -keystore rslapp-release.jks -alias rslapp -keyalg RSA -k
 |---|---|
 | `BEFRES_BERE_KEYSTORE_BASE64` | متن Base64 کپی‌شده |
 | `BEFRES_BERE_STORE_PASSWORD` | رمز keystore |
-| `BEFRES_BERE_KEY_ALIAS` | معمولاً `rslapp` |
+| `BEFRES_BERE_KEY_ALIAS` | معمولاً `befresbere` |
 | `BEFRES_BERE_KEY_PASSWORD` | رمز کلید |
 
 مقادیر را در کد یا فایل workflow ننویسید. Workflow فقط این Secrets را در زمان Build می‌خواند.
