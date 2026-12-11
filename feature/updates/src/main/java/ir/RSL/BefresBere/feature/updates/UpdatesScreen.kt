@@ -115,6 +115,7 @@ private object UpdateService {
             manifest = JSONObject(getText(manifestUrl
                 ?: throw IOException("فایل اطلاعات نسخه در Release پیدا نشد.")))
             apkUrlFromRelease = urls[manifest.optString("apkName")]
+                ?: throw IOException("فایل APK معرفی‌شده در انتشار آزمایشی پیدا نشد.")
         } else {
             releaseJson = null
             val manifestUrl = "https://github.com/${config.owner}/${config.repository}/releases/latest/download/update.json"
