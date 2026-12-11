@@ -82,7 +82,6 @@ fun BefresBereApp(
             integrationClient.observeEvents().collect { consume(it) }
         }
         LaunchedEffect(dispatchScheduler) {
-            dispatchScheduler.runDue()
             val next = dispatchScheduler.pending().minOfOrNull { it.scheduledAtEpochMillis }
             if (next != null) scheduleDispatchWork(context, (next - System.currentTimeMillis()).coerceAtLeast(0L))
         }
@@ -254,7 +253,7 @@ fun BefresBereApp(
                         Destination.KOJA_BERE -> ProductKojaBereScreen()
                         Destination.MODULES -> ModuleManagerScreen(enabledModuleIds, onEnabledModuleIdsChanged)
                         Destination.MOLAZEM -> MolazemScreen(automationRepository)
-                        Destination.CHAPARKHANE -> ChaparkhaneScreen(dispatchScheduler)
+                        Destination.CHAPARKHANE -> ChaparkhaneScreen(dispatchScheduler) { scheduleDispatchWork(context, 0L) }
                         Destination.AJAN -> AjanScreen(operationMonitor)
                     }
                 }
