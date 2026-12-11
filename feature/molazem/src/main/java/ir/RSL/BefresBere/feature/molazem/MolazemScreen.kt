@@ -1,6 +1,7 @@
 package ir.RSL.BefresBere.feature.molazem
 
 import ir.RSL.BefresBere.core.orchestrationapi.*
+import ir.RSL.BefresBere.core.integrationapi.IntegrationConnection
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -11,7 +12,7 @@ import androidx.compose.ui.unit.dp
 import java.util.UUID
 
 @Composable
-fun MolazemScreen(repository: AutomationRepository, modifier: Modifier = Modifier) {
+fun MolazemScreen(repository: AutomationRepository, availableConnections: List<IntegrationConnection> = emptyList(), modifier: Modifier = Modifier) {
     var refresh by remember { mutableIntStateOf(0) }
     var editingId by remember { mutableStateOf<String?>(null) }
     var name by remember { mutableStateOf("") }
@@ -22,6 +23,7 @@ fun MolazemScreen(repository: AutomationRepository, modifier: Modifier = Modifie
     var method by remember { mutableStateOf("sendMessage") }
     var body by remember { mutableStateOf("{\"text\":\"پیام جدید دریافت شد\"}") }
     var error by remember { mutableStateOf<String?>(null) }
+    var connectionMenu by remember { mutableStateOf(false) }
     val definitions = remember(refresh) { repository.all() }
 
     Column(modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -34,6 +36,23 @@ fun MolazemScreen(repository: AutomationRepository, modifier: Modifier = Modifie
             OutlinedTextField(eventType, { eventType = it }, Modifier.weight(1f), label = { Text("نوع رویداد") }, singleLine = true)
         }
         OutlinedTextField(filter, { filter = it }, Modifier.fillMaxWidth(), label = { Text("شرط رویداد (JSON)") }, singleLine = true)
+        if (availableConnections.isNotEmpty()) {
+            Box {
+                OutlinedButton(onClick = { connectionMenu = true }) {
+                    Text(availableConnections.firstOrNull { it.id == connection }?.let { it.name + " • " + it.providerId } ?: "انتخاب اتصال مقصد")
+                }
+                DropdownMenu(expanded = connectionMenu, onDismissRequest = { connectionMenu = false }) {
+                    availableConnections.forEach { item ->
+                        DropdownMenuItem(text = { Text(item.name + " • " + item.providerId) }, onClick = {
+                            connection = item.id
+                            provider = item.providerId
+                            method = if (item.providerId == "telegram.bot" || item.providerId == "bale.bot") "sendMessage" else item.method
+                            connectionMenu = false
+                        })
+                    }
+                }
+            }
+        }
         OutlinedTextField(connection, { connection = it }, Modifier.fillMaxWidth(), label = { Text("شناسه اتصال مقصد") }, singleLine = true)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedTextField(method, { method = it }, Modifier.weight(.35f), label = { Text("متد") }, singleLine = true)
