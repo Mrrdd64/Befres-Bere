@@ -15,7 +15,7 @@ Edit `product/app-config/product.properties`:
 ```properties
 product.name=My Product
 product.applicationId=com.example.myproduct
-product.brand.primary=#315FE8
+product.brand.primary=#0F766E
 product.update.owner=YOUR_GITHUB_OWNER
 product.update.repository=YOUR_REPOSITORY
 product.update.channel=stable
@@ -55,7 +55,7 @@ Never reuse a versionCode that has already been published to users.
 
 ## 5. Generate a new signing key
 
-Create a new upload/release keystore for this product and store it securely outside the repository. Do not reuse the Befres Bere parent's key. Back up the keystore and passwords in a secure password manager; losing the key can prevent in-place updates for installations signed with it.
+Create a new upload/release keystore for this product and store it securely outside the repository. Do not reuse the another product's key. Back up the keystore and passwords in a secure password manager; losing the key can prevent in-place updates for installations signed with it.
 
 Add these four GitHub Actions repository secrets under **Settings → Secrets and variables → Actions**:
 
