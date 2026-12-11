@@ -25,6 +25,7 @@ import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
 import java.security.KeyStore
+import java.security.MessageDigest
 import java.util.Properties
 import java.util.UUID
 import javax.crypto.Cipher
