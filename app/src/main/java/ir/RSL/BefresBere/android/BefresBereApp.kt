@@ -78,10 +78,6 @@ fun BefresBereApp(
                 AutomationEventProcessor.processEvent(context, event)
             }
         }
-        LaunchedEffect(dispatchScheduler) {
-            val next = dispatchScheduler.pending().minOfOrNull { it.scheduledAtEpochMillis }
-            if (next != null) scheduleDispatchWork(context, (next - System.currentTimeMillis()).coerceAtLeast(0L))
-        }
         val moduleCatalog = remember {
             ModuleCatalog(productModuleOptions.map { option ->
                 ShellModule(ModuleMetadata(
