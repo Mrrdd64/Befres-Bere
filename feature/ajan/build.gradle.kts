@@ -8,4 +8,7 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 }
-dependencies { implementation(project(":core:orchestration-api")) }
+dependencies {
+    implementation(project(":core:orchestration-api"))
+    implementation(libs.kotlinx.coroutines.core)
+}
