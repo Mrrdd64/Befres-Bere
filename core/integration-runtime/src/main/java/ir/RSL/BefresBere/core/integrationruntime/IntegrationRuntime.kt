@@ -227,7 +227,7 @@ private class TelegramBotProvider(
     override val id = ID
     override val capabilities = setOf(
         IntegrationCapability.OUTBOUND_ACTIONS, IntegrationCapability.OUTBOUND_MEDIA,
-        IntegrationCapability.INBOUND_EVENTS, IntegrationCapability.INBOUND_MEDIA, IntegrationCapability.MULTIPLE_CONNECTIONS,
+        IntegrationCapability.INBOUND_EVENTS, IntegrationCapability.MULTIPLE_CONNECTIONS,
         IntegrationCapability.POLLING
     )
 
@@ -246,7 +246,7 @@ private class TelegramBotProvider(
         withContext(Dispatchers.IO) {
             val key = "telegram_offset_" + connection.id
             val offset = preferences.getLong(key, 0L)
-            val query = if (offset > 0) "?offset=$offset&timeout=0" else "?timeout=0"
+            val query = if (offset > 0) "?offset=$offset&timeout=20" else "?timeout=20"
             val result = request("https://api.telegram.org/bot" + connection.secret + "/getUpdates" + query, null)
             if (!result.success) return@withContext result
             val response = JSONObject(result.responseBody)
@@ -284,7 +284,7 @@ private class TelegramBotProvider(
         val connection = (URL(url).openConnection() as HttpURLConnection).apply {
             requestMethod = if (payload == null) "GET" else "POST"
             connectTimeout = 12000
-            readTimeout = 15000
+            readTimeout = 25000
             instanceFollowRedirects = false
             setRequestProperty("Accept", "application/json")
             if (payload != null) {
