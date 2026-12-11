@@ -14,7 +14,7 @@ import kotlinx.coroutines.withContext
 import java.util.concurrent.TimeUnit
 
 /**
- * Best-effort phone-side Telegram polling. Android may defer periodic work,
+ * Best-effort phone-side Telegram and IMAP polling. Android may defer periodic work,
  * so this worker is not a real-time delivery guarantee.
  */
 class TelegramPollingWorker(
@@ -23,7 +23,9 @@ class TelegramPollingWorker(
 ) : CoroutineWorker(appContext, params) {
     override suspend fun doWork(): Result = withContext(Dispatchers.IO) {
         val client: IntegrationClient = IntegrationRuntime.get(applicationContext)
-        val active = client.connections().filter { it.enabled && it.providerId == "telegram.bot" }
+        val active = client.connections().filter {
+            it.enabled && it.providerId in setOf("telegram.bot", "email.smtp")
+        }
         var failed = false
         active.forEach { connection ->
             val result = client.pollIncomingEvents(connection.id)
@@ -33,7 +35,7 @@ class TelegramPollingWorker(
     }
 
     companion object {
-        private const val UNIQUE_WORK = "befres-bere-telegram-polling"
+        private const val UNIQUE_WORK = "befres-bere-integration-polling"
 
         fun schedule(context: Context) {
             val request = PeriodicWorkRequestBuilder<TelegramPollingWorker>(
