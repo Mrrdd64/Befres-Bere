@@ -1,8 +1,9 @@
-plugins { alias(libs.plugins.android.library) }
+plugins { alias(libs.plugins.android.library); alias(libs.plugins.kotlin.compose) }
 android {
     namespace = "ir.RSL.BefresBere.feature.ajan"
     compileSdk = 37
     defaultConfig { minSdk = 26 }
+    buildFeatures { compose = true }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
@@ -11,4 +12,9 @@ android {
 dependencies {
     implementation(project(":core:orchestration-api"))
     implementation(libs.kotlinx.coroutines.core)
+    implementation(libs.androidx.compose.ui)
+    implementation(libs.androidx.compose.foundation)
+    implementation(libs.androidx.compose.runtime)
+    implementation(libs.androidx.compose.material3)
+    implementation(libs.kotlinx.coroutines.android)
 }
