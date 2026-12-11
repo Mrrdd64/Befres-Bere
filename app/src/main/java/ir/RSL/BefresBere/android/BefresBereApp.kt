@@ -30,6 +30,7 @@ private enum class Destination(val title: String, val symbol: String) {
     AI("هوش مصنوعی", "✦"),
     UPDATES("به‌روزرسانی", "↻"),
     SETTINGS("تنظیمات", "⚙"),
+    KOJA_BERE("کجا بره؟", "⇄"),
     MODULES("ماژول‌ها", "▦")
 }
 
@@ -70,6 +71,7 @@ fun BefresBereApp(
             if ("ai" in resolvedEnabledIds) add(Destination.AI)
             if ("updates" in resolvedEnabledIds) add(Destination.UPDATES)
             if ("settings" in resolvedEnabledIds) add(Destination.SETTINGS)
+            if ("koja.bere" in resolvedEnabledIds) add(Destination.KOJA_BERE)
             add(Destination.MODULES)
         }
         LaunchedEffect(resolvedEnabledIds) {
@@ -78,6 +80,7 @@ fun BefresBereApp(
                 Destination.AI -> "ai"
                 Destination.UPDATES -> "updates"
                 Destination.SETTINGS -> "settings"
+                Destination.KOJA_BERE -> "koja.bere"
                 Destination.MODULES -> "modules"
             }
             if (currentId !in resolvedEnabledIds && selected != Destination.MODULES) selected = Destination.HOME
@@ -194,15 +197,18 @@ fun BefresBereApp(
                             onOpenUpdates = { if ("updates" in resolvedEnabledIds) selected = Destination.UPDATES },
                             onOpenSettings = { if ("settings" in resolvedEnabledIds) selected = Destination.SETTINGS },
                             onOpenModules = { selected = Destination.MODULES },
+                            onOpenKojaBere = { if ("koja.bere" in resolvedEnabledIds) selected = Destination.KOJA_BERE },
                             showAi = "ai" in resolvedEnabledIds,
                             showUpdates = "updates" in resolvedEnabledIds,
-                            showSettings = "settings" in resolvedEnabledIds
+                            showSettings = "settings" in resolvedEnabledIds,
+                            showKojaBere = "koja.bere" in resolvedEnabledIds
                         )
                         Destination.AI -> ProductAiScreen(aiProviders, onAiProvidersChanged, aiClient) {
                             ProductAiChatScreen(aiClient, aiProviders)
                         }
                         Destination.UPDATES -> ProductUpdatesScreen(BuildConfig.UPDATE_GITHUB_OWNER, BuildConfig.UPDATE_GITHUB_REPOSITORY, BuildConfig.PRODUCT_NAME, BuildConfig.UPDATE_CHANNEL)
                         Destination.SETTINGS -> ProductSettingsScreen(themeMode, onThemeModeChange)
+                        Destination.KOJA_BERE -> ProductKojaBereScreen()
                         Destination.MODULES -> ModuleManagerScreen(enabledModuleIds, onEnabledModuleIdsChanged)
                     }
                 }

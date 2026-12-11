@@ -11,9 +11,11 @@
 - `:core:module-runtime`: module identity/dependency validation and resolution.
 - `:core:designsystem`: shared Compose theme with product-configurable primary color.
 - `:core:ai-api`: provider/model-neutral AI contracts, including message attachments.
+- `:core:integration-api` and `:core:integration-runtime`: provider-neutral integration contracts, encrypted phone-local connection storage, custom REST actions and event bus.
+- `:feature:koja-bere`: multi-connection integration hub and Custom REST configuration UI.
 - `:core:ai-runtime`: multi-protocol AI transport, model discovery and encrypted provider registry.
 - `:feature:ai`: provider/model management and separate chat workspace.
-- `:feature:home`, `:feature:settings`, `:feature:updates`: product shell features.
+- `:feature:home`, `:feature:settings`, `:feature:updates`, `:feature:koja-bere`: product shell and integration features.
 
 ## Product configuration
 

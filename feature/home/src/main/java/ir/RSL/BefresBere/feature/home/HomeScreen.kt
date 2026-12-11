@@ -26,9 +26,11 @@ fun HomeScreen(
     onOpenUpdates: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenModules: () -> Unit,
+    onOpenKojaBere: () -> Unit,
     showAi: Boolean = true,
     showUpdates: Boolean = true,
-    showSettings: Boolean = true
+    showSettings: Boolean = true,
+    showKojaBere: Boolean = true
 ) {
     Column(
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 24.dp),
@@ -69,6 +71,13 @@ fun HomeScreen(
                     Modifier.weight(1f), onOpenSettings)
                 ActionTile("ماژول‌ها", "مدیریت قابلیت‌های برنامه", "▦", MaterialTheme.colorScheme.primary,
                     Modifier.weight(1f), onOpenModules)
+            }
+            if (showKojaBere) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    ActionTile("کجا بره؟", "مدیریت اتصال‌ها و APIها", "⇄", Color(0xFF0D9488),
+                        Modifier.weight(1f), onOpenKojaBere)
+                    Spacer(Modifier.weight(1f))
+                }
             }
         }
 
