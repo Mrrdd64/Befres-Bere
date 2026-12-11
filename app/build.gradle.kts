@@ -85,6 +85,8 @@ dependencies {
     implementation(project(":core:ai-api"))
     implementation(project(":core:ai-runtime"))
     implementation(project(":core:orchestration-api"))
+    implementation(project(":core:integration-api"))
+    implementation(project(":core:integration-runtime"))
     implementation(project(":feature:molazem"))
     implementation(project(":feature:chaparkhane"))
     implementation(project(":feature:ajan"))
@@ -94,8 +96,6 @@ dependencies {
     if ("updates" in selectedModules) implementation(project(":feature:updates"))
     if ("ai" in selectedModules) implementation(project(":feature:ai"))
     if ("koja.bere" in selectedModules) {
-        implementation(project(":core:integration-api"))
-        implementation(project(":core:integration-runtime"))
         implementation(project(":feature:koja-bere"))
     }
     implementation(libs.androidx.activity.compose)
