@@ -45,8 +45,6 @@ fun MolazemScreen(repository: AutomationRepository, availableConnections: List<I
                     availableConnections.forEach { item ->
                         DropdownMenuItem(text = { Text(item.name + " • " + item.providerId) }, onClick = {
                             connection = item.id
-                            provider = item.providerId
-                            eventType = item.providerId + ".message"
                             method = if (item.providerId == "telegram.bot" || item.providerId == "bale.bot") "sendMessage" else item.method
                             connectionMenu = false
                         })
