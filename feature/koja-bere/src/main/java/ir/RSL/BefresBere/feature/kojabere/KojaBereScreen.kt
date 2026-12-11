@@ -118,7 +118,7 @@ private fun ProviderConnectionsScreen(
         Text(provider.guide, style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant)
         if (providerId == "telegram.bot") {
-            Text("دریافت پیام‌ها تا وقتی این صفحه باز است فعال می‌ماند. دریافت پس‌زمینه‌ای هنوز در این مرحله فعال نیست.",
+            Text("دریافت پیام‌ها هنگام باز بودن صفحه سریع‌تر انجام می‌شود. در پس‌زمینه، WorkManager با فاصله حداقل ۱۵ دقیقه تلاش می‌کند؛ اجرای آن ممکن است به‌دلیل محدودیت‌های اندروید به تأخیر بیفتد.",
                 style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.tertiary)
         }
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
