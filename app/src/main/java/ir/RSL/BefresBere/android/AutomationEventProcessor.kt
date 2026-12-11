@@ -8,58 +8,65 @@ import ir.RSL.BefresBere.feature.ajan.PersistentOperationMonitor
 import ir.RSL.BefresBere.feature.chaparkhane.*
 import ir.RSL.BefresBere.feature.molazem.*
 import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import java.util.concurrent.TimeUnit
 
-/** Single serialized consumer shared by the foreground listener and the periodic background worker. */
+/** Single serialized consumer shared by the foreground listener and periodic background worker. */
 object AutomationEventProcessor {
     private val mutex = Mutex()
 
-    suspend fun processPending(context: Context) = mutex.withLock {
-        val client = IntegrationRuntime.get(context)
-        val pending = client.pendingEvents()
-        if (pending.isEmpty()) return@withLock
-        val repository = SharedPreferencesAutomationRepository(context)
-        val engine = DefaultAutomationEngine(repository)
-        val monitor = PersistentOperationMonitor(context)
-        val scheduler = PersistentDispatchScheduler(context, monitor, DispatchExecutor { request ->
-            val result = client.execute(IntegrationAction(request.connectionId, request.method, request.body))
-            DispatchExecutionResult(result.success, result.responseBody, result.error)
-        })
-        pending.forEach { event ->
-            val requests = engine.evaluate(AutomationInput(event.id, event.providerId, event.type, event.payload, event.occurredAtEpochMillis))
-            requests.forEach { scheduler.enqueue(it) }
-            client.acknowledgeEvents(setOf(event.id))
+    suspend fun processPending(context: Context) {
+        mutex.lock()
+        try {
+            val client = IntegrationRuntime.get(context)
+            val pending = client.pendingEvents()
+            if (pending.isEmpty()) return
+            val repository = SharedPreferencesAutomationRepository(context)
+            val engine = DefaultAutomationEngine(repository)
+            val scheduler = createScheduler(context, client)
+            pending.forEach { event ->
+                engine.evaluate(AutomationInput(event.id, event.providerId, event.type, event.payload, event.occurredAtEpochMillis))
+                    .forEach { scheduler.enqueue(it) }
+                client.acknowledgeEvents(setOf(event.id))
+            }
+            scheduleNext(context, scheduler)
+        } finally {
+            mutex.unlock()
         }
-        val next = scheduler.pending().minOfOrNull { it.scheduledAtEpochMillis }
-        if (next != null) scheduleDispatchWork(context, (next - System.currentTimeMillis()).coerceAtLeast(0L))
     }
 
-    suspend fun processEvent(context: Context, event: IntegrationEvent) = mutex.withLock {
-        val client = IntegrationRuntime.get(context)
-        // Re-check the durable inbox under the same lock to prevent duplicate execution with the periodic worker.
-        val current = client.pendingEvents().firstOrNull { it.id == event.id } ?: return@withLock
-        val repository = SharedPreferencesAutomationRepository(context)
-        val engine = DefaultAutomationEngine(repository)
+    suspend fun processEvent(context: Context, event: IntegrationEvent) {
+        mutex.lock()
+        try {
+            val client = IntegrationRuntime.get(context)
+            val current = client.pendingEvents().firstOrNull { it.id == event.id } ?: return
+            val engine = DefaultAutomationEngine(SharedPreferencesAutomationRepository(context))
+            val scheduler = createScheduler(context, client)
+            engine.evaluate(AutomationInput(current.id, current.providerId, current.type, current.payload, current.occurredAtEpochMillis))
+                .forEach { scheduler.enqueue(it) }
+            client.acknowledgeEvents(setOf(current.id))
+            scheduleNext(context, scheduler)
+        } finally {
+            mutex.unlock()
+        }
+    }
+
+    private fun createScheduler(context: Context, client: IntegrationClient): PersistentDispatchScheduler {
         val monitor = PersistentOperationMonitor(context)
-        val scheduler = PersistentDispatchScheduler(context, monitor, DispatchExecutor { request ->
+        return PersistentDispatchScheduler(context, monitor, DispatchExecutor { request ->
             val result = client.execute(IntegrationAction(request.connectionId, request.method, request.body))
             DispatchExecutionResult(result.success, result.responseBody, result.error)
         })
-        engine.evaluate(AutomationInput(current.id, current.providerId, current.type, current.payload, current.occurredAtEpochMillis))
-            .forEach { scheduler.enqueue(it) }
-        client.acknowledgeEvents(setOf(current.id))
+    }
+
+    private suspend fun scheduleNext(context: Context, scheduler: PersistentDispatchScheduler) {
         val next = scheduler.pending().minOfOrNull { it.scheduledAtEpochMillis }
         if (next != null) scheduleDispatchWork(context, (next - System.currentTimeMillis()).coerceAtLeast(0L))
     }
 }
 
 internal fun scheduleAutomationEventWork(context: Context) {
-    val request = PeriodicWorkRequestBuilder<AutomationEventWorker>(15, TimeUnit.MINUTES)
-        .build()
-    WorkManager.getInstance(context).enqueueUniquePeriodicWork(
-        "molazem_event_consumer", ExistingPeriodicWorkPolicy.KEEP, request
-    )
+    val request = PeriodicWorkRequestBuilder<AutomationEventWorker>(15, TimeUnit.MINUTES).build()
+    WorkManager.getInstance(context).enqueueUniquePeriodicWork("molazem_event_consumer", ExistingPeriodicWorkPolicy.KEEP, request)
 }
 
 class AutomationEventWorker(context: Context, parameters: WorkerParameters) : CoroutineWorker(context, parameters) {
