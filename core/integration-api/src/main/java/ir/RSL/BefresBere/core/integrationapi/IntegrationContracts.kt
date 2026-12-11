@@ -127,6 +127,8 @@ interface IntegrationClient {
         IntegrationActionResult(false, error = "دریافت رویداد برای این Provider هنوز پیاده‌سازی نشده است.")
     fun observeEvents(): Flow<IntegrationEvent>
     fun publishEvent(event: IntegrationEvent)
+    fun pendingEvents(): List<IntegrationEvent> = emptyList()
+    fun acknowledgeEvents(eventIds: Set<String>) {}
 }
 
 interface IntegrationProvider {

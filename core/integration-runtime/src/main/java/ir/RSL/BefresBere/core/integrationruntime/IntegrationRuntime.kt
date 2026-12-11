@@ -25,8 +25,11 @@ class IntegrationRuntime private constructor(context: Context) : IntegrationClie
     private val appContext = context.applicationContext
     private val preferences = appContext.getSharedPreferences("integration_connections", Context.MODE_PRIVATE)
     private val eventBus = MutableSharedFlow<IntegrationEvent>(extraBufferCapacity = 64)
-    init { TelegramPollingWorker.schedule(appContext) }\n\n    private val providers: Map<String, IntegrationProvider> = mapOf(
-        CustomHttpProvider.ID to CustomHttpProvider(),\n        "website.rest" to CustomHttpProvider(),
+    init { TelegramPollingWorker.schedule(appContext) }
+
+    private val providers: Map<String, IntegrationProvider> = mapOf(
+        CustomHttpProvider.ID to CustomHttpProvider(),
+        "website.rest" to CustomHttpProvider(),
         TelegramBotProvider.ID to TelegramBotProvider(preferences)
     )
 
@@ -91,7 +94,70 @@ class IntegrationRuntime private constructor(context: Context) : IntegrationClie
     }
 
     override fun observeEvents(): Flow<IntegrationEvent> = eventBus
-    override fun publishEvent(event: IntegrationEvent) { eventBus.tryEmit(event) }
+
+    override fun pendingEvents(): List<IntegrationEvent> = synchronized(this) { readPendingEvents() }
+
+    override fun acknowledgeEvents(eventIds: Set<String>) {
+        if (eventIds.isEmpty()) return
+        synchronized(this) { writePendingEvents(readPendingEvents().filterNot { it.id in eventIds }) }
+    }
+
+    override fun publishEvent(event: IntegrationEvent) {
+        synchronized(this) {
+            val pending = readPendingEvents().toMutableList()
+            if (pending.none { it.id == event.id }) {
+                pending.add(event)
+                while (pending.size > MAX_PENDING_EVENTS) pending.removeAt(0)
+                writePendingEvents(pending)
+            }
+        }
+        eventBus.tryEmit(event)
+    }
+
+    private fun readPendingEvents(): List<IntegrationEvent> {
+        val encrypted = preferences.getString(EVENTS_KEY, null) ?: return emptyList()
+        val plain = decryptText(encrypted) ?: return emptyList()
+        return runCatching {
+            val array = JSONArray(plain)
+            (0 until array.length()).map { index ->
+                val item = array.getJSONObject(index)
+                IntegrationEvent(
+                    id = item.getString("id"),
+                    connectionId = item.optString("connectionId").takeIf { it.isNotBlank() },
+                    providerId = item.getString("providerId"),
+                    type = item.getString("type"),
+                    payload = item.optString("payload"),
+                    occurredAtEpochMillis = item.optLong("occurredAtEpochMillis")
+                )
+            }
+        }.getOrDefault(emptyList())
+    }
+
+    private fun writePendingEvents(events: List<IntegrationEvent>) {
+        val array = JSONArray()
+        events.forEach { event ->
+            array.put(JSONObject().put("id", event.id)
+                .put("connectionId", event.connectionId ?: JSONObject.NULL)
+                .put("providerId", event.providerId).put("type", event.type)
+                .put("payload", event.payload)
+                .put("occurredAtEpochMillis", event.occurredAtEpochMillis))
+        }
+        preferences.edit().putString(EVENTS_KEY, encryptText(array.toString())).apply()
+    }
+
+    private fun encryptText(value: String): String {
+        val cipher = Cipher.getInstance(TRANSFORMATION)
+        cipher.init(Cipher.ENCRYPT_MODE, getOrCreateKey())
+        return Base64.encodeToString(cipher.iv + cipher.doFinal(value.toByteArray(Charsets.UTF_8)), Base64.NO_WRAP)
+    }
+
+    private fun decryptText(encoded: String): String? = runCatching {
+        val bytes = Base64.decode(encoded, Base64.NO_WRAP)
+        require(bytes.size > IV_LENGTH)
+        val cipher = Cipher.getInstance(TRANSFORMATION)
+        cipher.init(Cipher.DECRYPT_MODE, getOrCreateKey(), GCMParameterSpec(128, bytes.copyOfRange(0, IV_LENGTH)))
+        String(cipher.doFinal(bytes.copyOfRange(IV_LENGTH, bytes.size)), Charsets.UTF_8)
+    }.getOrNull()
 
     private fun encryptConnections(items: List<IntegrationConnection>): String {
         val json = JSONArray()
@@ -142,7 +208,9 @@ class IntegrationRuntime private constructor(context: Context) : IntegrationClie
     }
 
     companion object {
-        private const val DATA_KEY = "encrypted_connections_v1"\n        private const val EVENTS_KEY = "encrypted_pending_events_v1"\n        private const val MAX_PENDING_EVENTS = 500
+        private const val DATA_KEY = "encrypted_connections_v1"
+        private const val EVENTS_KEY = "encrypted_pending_events_v1"
+        private const val MAX_PENDING_EVENTS = 500
         private const val KEY_ALIAS = "befres_bere_integrations_v1"
         private const val ANDROID_KEY_STORE = "AndroidKeyStore"
         private const val TRANSFORMATION = "AES/GCM/NoPadding"
