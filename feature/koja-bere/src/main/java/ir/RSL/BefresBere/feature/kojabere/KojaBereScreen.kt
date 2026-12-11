@@ -291,7 +291,7 @@ private fun ProviderConnectionEditor(
                     providerId == "email.smtp" && endpoint.isBlank() -> "SMTP Host الزامی است."
                     providerId == "email.smtp" && secret.isBlank() -> "App Password الزامی است."
                     providerId == "email.smtp" && !fieldB.contains("@") -> "نام کاربری باید نشانی ایمیل کامل باشد."
-                    providerId == "email.smtp" && fieldA.toIntOrNull() !in setOf(465, 587) -> "SMTP Port باید 465 یا 587 باشد."
+                    providerId == "email.smtp" && fieldA != "465" && fieldA != "587" -> "SMTP Port باید 465 یا 587 باشد."
                     providerId == "email.smtp" && fieldC.isBlank() -> "IMAP Host الزامی است."
                     providerId == "email.smtp" && fieldD.toIntOrNull() != 993 -> "IMAP Port باید 993 باشد."
                     providerId == "email.smtp" && runCatching { JSONObject(body.ifBlank { "{}" }) }.isFailure -> "بدنه ایمیل باید JSON معتبر باشد."
