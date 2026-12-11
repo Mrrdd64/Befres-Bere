@@ -7,6 +7,7 @@ import ir.RSL.BefresBere.core.integrationruntime.IntegrationRuntime
 import ir.RSL.BefresBere.feature.ajan.PersistentOperationMonitor
 import ir.RSL.BefresBere.feature.chaparkhane.*
 import ir.RSL.BefresBere.feature.molazem.*
+import org.json.JSONObject
 import kotlinx.coroutines.sync.Mutex
 import java.util.concurrent.TimeUnit
 
@@ -19,7 +20,6 @@ object AutomationEventProcessor {
         try {
             val client = IntegrationRuntime.get(context)
             val pending = client.pendingEvents()
-            if (pending.isEmpty()) return
             val repository = SharedPreferencesAutomationRepository(context)
             val engine = DefaultAutomationEngine(repository)
             val scheduler = createScheduler(context, client)
@@ -54,7 +54,7 @@ object AutomationEventProcessor {
         val monitor = PersistentOperationMonitor(context)
         return PersistentDispatchScheduler(context, monitor, DispatchExecutor { request ->
             val result = client.execute(IntegrationAction(request.connectionId, request.method, request.body))
-            DispatchExecutionResult(result.success, result.responseBody, result.error)
+            DispatchExecutionResult(result.success, JSONObject().put("statusCode", result.statusCode ?: JSONObject.NULL).toString(), result.error)
         })
     }
 
