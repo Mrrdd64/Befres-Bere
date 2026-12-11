@@ -22,6 +22,4 @@ dependencies {
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.androidx.work.runtime.ktx)
     implementation("org.eclipse.angus:jakarta.mail:2.0.5")
-    implementation("org.eclipse.angus:angus-activation:2.0.5")
-    implementation("jakarta.activation:jakarta.activation-api:2.1.1")
 }
