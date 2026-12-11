@@ -9,11 +9,23 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.withContext
+import jakarta.mail.Flags
+import jakarta.mail.Folder
+import jakarta.mail.Message
+import jakarta.mail.Part
+import jakarta.mail.Session
+import jakarta.mail.Store
+import jakarta.mail.Transport
+import jakarta.mail.UIDFolder
+import jakarta.mail.internet.InternetAddress
+import jakarta.mail.internet.MimeMessage
+import jakarta.mail.Multipart
 import org.json.JSONArray
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
 import java.security.KeyStore
+import java.util.Properties
 import java.util.UUID
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
@@ -31,7 +43,8 @@ class IntegrationRuntime private constructor(context: Context) : IntegrationClie
         "website.rest" to CustomHttpProvider(),
         TelegramBotProvider.ID to TelegramBotProvider(preferences),
         "whatsapp.cloud" to MetaMessagingProvider("whatsapp.cloud", isWhatsApp = true),
-        "instagram.graph" to MetaMessagingProvider("instagram.graph", isWhatsApp = false)
+        "instagram.graph" to MetaMessagingProvider("instagram.graph", isWhatsApp = false),
+        "email.smtp" to EmailProvider(preferences)
     )
 
     override fun connections(): List<IntegrationConnection> = synchronized(this) {
@@ -47,6 +60,15 @@ class IntegrationRuntime private constructor(context: Context) : IntegrationClie
             TelegramBotProvider.ID -> {
                 require(connection.secret.isNotBlank()) { "توکن ربات تلگرام الزامی است." }
                 require(connection.baseUrl.isNotBlank()) { "شناسه چت یا مقصد الزامی است." }
+            }
+            "email.smtp" -> {
+                require(connection.baseUrl.isNotBlank()) { "SMTP Host الزامی است." }
+                require(connection.secret.isNotBlank()) { "App Password الزامی است." }
+                val config = JSONObject(connection.configJson)
+                require(config.optString("username").contains("@")) { "نام کاربری باید نشانی ایمیل کامل باشد." }
+                require(config.optInt("smtpPort", 587) in setOf(465, 587)) { "SMTP Port باید 465 یا 587 باشد." }
+                require(config.optString("imapHost").isNotBlank()) { "IMAP Host الزامی است." }
+                require(config.optInt("imapPort", 993) == 993) { "در این نسخه IMAP امن روی پورت 993 پشتیبانی می‌شود." }
             }
             "whatsapp.cloud", "instagram.graph" -> {
                 require(connection.secret.isNotBlank()) { "توکن دسترسی Meta الزامی است." }
@@ -97,8 +119,11 @@ class IntegrationRuntime private constructor(context: Context) : IntegrationClie
         if (IntegrationCapability.INBOUND_EVENTS !in provider.capabilities)
             return IntegrationActionResult(false, error = "این Provider دریافت رویداد ورودی ندارد.")
         return runCatching {
-            (provider as? TelegramBotProvider)?.poll(connection) { event -> publishEvent(event) }
-                ?: IntegrationActionResult(false, error = "Polling برای این Provider در دسترس نیست.")
+            when (provider) {
+                is TelegramBotProvider -> provider.poll(connection) { event -> publishEvent(event) }
+                is EmailProvider -> provider.poll(connection) { event -> publishEvent(event) }
+                else -> IntegrationActionResult(false, error = "Polling برای این Provider در دسترس نیست.")
+            }
         }.getOrElse { IntegrationActionResult(false, error = it.message ?: "خطای دریافت رویداد") }
     }
 
@@ -320,6 +345,148 @@ private class TelegramBotProvider(
     }
 
     companion object { const val ID = "telegram.bot" }
+}
+
+/**
+ * SMTP outbound and IMAP UID polling inbound. IMAP polling is best-effort through
+ * WorkManager; attachments are not downloaded in this version.
+ */
+private class EmailProvider(
+    private val preferences: android.content.SharedPreferences
+) : IntegrationProvider {
+    override val id = ID
+    override val capabilities = setOf(
+        IntegrationCapability.OUTBOUND_ACTIONS,
+        IntegrationCapability.INBOUND_EVENTS,
+        IntegrationCapability.MULTIPLE_CONNECTIONS,
+        IntegrationCapability.POLLING
+    )
+
+    override suspend fun execute(
+        connection: IntegrationConnection,
+        action: IntegrationAction
+    ): IntegrationActionResult = withContext(Dispatchers.IO) {
+        val config = JSONObject(connection.configJson)
+        val username = config.getString("username")
+        val host = connection.baseUrl
+        val port = config.optInt("smtpPort", 587)
+        val operation = (action.method ?: connection.method).ifBlank { "test" }
+        val testOnly = operation.equals("test", true) || operation.equals("GET", true)
+        val properties = Properties().apply {
+            put("mail.smtp.host", host)
+            put("mail.smtp.port", port.toString())
+            put("mail.smtp.auth", "true")
+            put("mail.smtp.connectiontimeout", "15000")
+            put("mail.smtp.timeout", "20000")
+            put("mail.smtp.writetimeout", "20000")
+            put("mail.smtp.ssl.checkserveridentity", "true")
+            if (port == 465) put("mail.smtp.ssl.enable", "true") else {
+                put("mail.smtp.starttls.enable", "true")
+                put("mail.smtp.starttls.required", "true")
+            }
+        }
+        val session = Session.getInstance(properties)
+        val transport = session.getTransport("smtp")
+        try {
+            transport.connect(host, port, username, connection.secret)
+            if (!testOnly) {
+                val payload = JSONObject(action.body ?: connection.bodyTemplate.ifBlank { "{}" })
+                val recipient = payload.getString("to")
+                val message = MimeMessage(session).apply {
+                    setFrom(InternetAddress(username))
+                    setRecipients(Message.RecipientType.TO, InternetAddress.parse(recipient, false))
+                    setSubject(payload.optString("subject"), "UTF-8")
+                    val html = payload.optString("html")
+                    if (html.isNotBlank()) setContent(html, "text/html; charset=UTF-8")
+                    else setText(payload.optString("text"), "UTF-8")
+                }
+                transport.sendMessage(message, message.allRecipients)
+            }
+            IntegrationActionResult(true, 250, if (testOnly) "SMTP authentication successful" else "Email sent")
+        } finally {
+            runCatching { transport.close() }
+        }
+    }
+
+    suspend fun poll(
+        connection: IntegrationConnection,
+        publish: (IntegrationEvent) -> Unit
+    ): IntegrationActionResult = withContext(Dispatchers.IO) {
+        val config = JSONObject(connection.configJson)
+        val username = config.getString("username")
+        val host = config.getString("imapHost")
+        val port = config.optInt("imapPort", 993)
+        val properties = Properties().apply {
+            put("mail.imap.host", host)
+            put("mail.imap.port", port.toString())
+            put("mail.imap.ssl.enable", "true")
+            put("mail.imap.ssl.checkserveridentity", "true")
+            put("mail.imap.connectiontimeout", "15000")
+            put("mail.imap.timeout", "20000")
+            put("mail.imap.writetimeout", "20000")
+        }
+        val store = Session.getInstance(properties).getStore("imap")
+        try {
+            store.connect(host, port, username, connection.secret)
+            val folder = store.getFolder("INBOX")
+            folder.open(Folder.READ_ONLY)
+            try {
+                val uidFolder = folder as? UIDFolder
+                    ?: throw IllegalStateException("IMAP server does not support UID operations.")
+                val key = "email_uid_${connection.id}"
+                val lastUid = preferences.getLong(key, 0L)
+                val uidNext = uidFolder.uidNext
+                var highestProcessed = lastUid
+                if (uidNext > lastUid + 1L) {
+                    val messages = uidFolder.getMessagesByUID(lastUid + 1L, uidNext - 1L)
+                    for (message in messages) {
+                        val uid = uidFolder.getUID(message)
+                        if (uid <= lastUid) continue
+                        val from = message.from?.joinToString(", ") { it.toString() }.orEmpty()
+                        val payload = JSONObject()
+                            .put("uid", uid)
+                            .put("from", from)
+                            .put("subject", message.subject.orEmpty())
+                            .put("sentAt", message.sentDate?.time ?: JSONObject.NULL)
+                            .put("messageId", message.getHeader("Message-ID")?.firstOrNull() ?: JSONObject.NULL)
+                            .put("text", extractText(message).take(20000))
+                        publish(IntegrationEvent(
+                            id = "email:${connection.id}:$uid",
+                            connectionId = connection.id,
+                            providerId = ID,
+                            type = "email.message",
+                            payload = payload.toString(),
+                            occurredAtEpochMillis = message.sentDate?.time ?: System.currentTimeMillis()
+                        ))
+                        highestProcessed = maxOf(highestProcessed, uid)
+                    }
+                }
+                if (uidNext > 0L) highestProcessed = maxOf(highestProcessed, uidNext - 1L)
+                preferences.edit().putLong(key, highestProcessed).apply()
+                IntegrationActionResult(true, 200, "ایمیل‌های جدید: ${maxOf(0L, highestProcessed - lastUid)}")
+            } finally {
+                folder.close(false)
+            }
+        } finally {
+            runCatching { store.close() }
+        }
+    }
+
+    private fun extractText(part: Part): String = runCatching {
+        when {
+            part.isMimeType("text/plain") -> part.content?.toString().orEmpty()
+            part.isMimeType("text/html") -> part.content?.toString().orEmpty()
+            part.isMimeType("multipart/*") -> {
+                val multipart = part.content as Multipart
+                (0 until multipart.count).asSequence()
+                    .map { extractText(multipart.getBodyPart(it)) }
+                    .firstOrNull { it.isNotBlank() }.orEmpty()
+            }
+            else -> ""
+        }
+    }.getOrDefault("")
+
+    companion object { const val ID = "email.smtp" }
 }
 
 /**
