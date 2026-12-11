@@ -26,7 +26,7 @@ The `home` module is mandatory. Allowed feature IDs are `home`, `ai`, `updates`,
 
 The product name and primary color are read from this file. To replace the launcher artwork, replace the source vector assets in:
 
-- `app/src/main/res/drawable/ic_rsl_mark.xml`
+- `app/src/main/res/drawable/ic_befres_mark.xml`
 - `app/src/main/res/drawable/ic_launcher_foreground.xml`
 - `app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml`
 - `app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml`
