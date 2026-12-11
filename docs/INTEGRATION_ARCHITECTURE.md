@@ -20,8 +20,9 @@
 ## Implemented in this branch so far
 - A truthful provider catalog with per-provider availability and capability metadata.
 - Backward-compatible optional connection configuration JSON.
-- Telegram Bot API adapter for getMe, sendMessage, sendPhoto and sendDocument.
-- Telegram getUpdates long polling (up to 20 seconds per request) that normalizes updates into internal IntegrationEvent records and persists the next update offset per connection.\n- A bounded, encrypted pending-event queue with explicit acknowledgement so events received by background work are not lost when no feature module is actively collecting the in-process flow. Consumers should read `pendingEvents()` on startup and call `acknowledgeEvents(ids)` only after processing.
+- Telegram Bot API adapter for getMe, sendMessage, sendPhoto and sendDocument. Media must be referenced by a Telegram file_id or a publicly reachable URL; local multipart upload is not implemented.
+- Telegram getUpdates long polling (up to 20 seconds per request) that normalizes updates into internal IntegrationEvent records and persists the next update offset per connection.
+- Meta Graph outbound adapters for WhatsApp Cloud API and Instagram Messaging API. They support text/media payloads accepted by the official send endpoints and bearer-token authentication. Incoming messages are not advertised because Meta requires public webhooks; a phone-only app cannot host those endpoints directly.\n- A bounded, encrypted pending-event queue with explicit acknowledgement so events received by background work are not lost when no feature module is actively collecting the in-process flow. Consumers should read `pendingEvents()` on startup and call `acknowledgeEvents(ids)` only after processing. When the queue is full, publishing fails without discarding older events; Telegram does not advance its update offset, allowing the update to be retried after consumers free queue capacity.
 - Existing Custom HTTPS REST adapter retained.
 - Other providers are listed with their real prerequisites and explicitly marked as requiring adapter work or external configuration; they are not falsely reported as operational.
 
@@ -34,12 +35,13 @@
 ## Provider notes
 - Telegram: official Bot API.
 - Bale: do not ship guessed endpoints; verify the current official bot API and service limitations before enabling an adapter.
-- Instagram and WhatsApp: Meta business APIs, access tokens, permissions, account eligibility and webhook requirements apply.
+- Instagram and WhatsApp: outbound send adapters use the official Meta Graph API and bearer tokens. Account eligibility, app review, permissions, recipient consent and messaging-window policies apply. Incoming events and delivery status require a public HTTPS webhook endpoint; no phone-hosted webhook is claimed.
 - Email: SMTP outbound and IMAP inbound are separate protocols and credentials/settings.
 - Website: HTTPS REST outbound; inbound requires polling or a reachable realtime channel.
 - SMS: an internet SMS gateway is distinct from sending through the phone SIM; Android permissions and distribution-policy constraints must be reviewed separately.
 
 ## Security
+- Stable-channel update checks fetch `update.json` through GitHub's `releases/latest/download` route to avoid unauthenticated REST API rate-limit responses (including HTTP 403). Beta checks still use the Releases API.
 - Credentials are encrypted at rest using the existing Android Keystore key.
 - Never write tokens, passwords or API keys to logs.
 - Reject non-HTTPS endpoints and URL user-info for Custom REST.
