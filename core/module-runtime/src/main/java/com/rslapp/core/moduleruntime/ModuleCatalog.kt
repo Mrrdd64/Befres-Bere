@@ -1,6 +1,6 @@
-package com.rslapp.core.moduleruntime
+package ir.RSL.BefresBere.core.moduleruntime
 
-import com.rslapp.core.moduleapi.AppModule
+import ir.RSL.BefresBere.core.moduleapi.AppModule
 
 /**
  * Immutable catalog of modules compiled into the current application product.
