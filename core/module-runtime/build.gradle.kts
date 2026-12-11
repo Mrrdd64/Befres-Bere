@@ -3,7 +3,7 @@ plugins {
 }
 
 android {
-    namespace = "com.rslapp.core.moduleruntime"
+    namespace = "ir.RSL.BefresBere.core.moduleruntime"
     compileSdk = 37
     defaultConfig { minSdk = 26 }
     compileOptions {
