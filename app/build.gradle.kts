@@ -13,7 +13,7 @@ val productName = productValue("PRODUCT_NAME", "product.name", "بفرس بره"
 val productApplicationId = productValue("APP_ID", "product.applicationId", "ir.RSL.BefresBere")
 val brandPrimaryColor = productValue("BRAND_PRIMARY_COLOR", "product.brand.primary", "#315FE8")
 val updateOwner = productValue("UPDATE_GITHUB_OWNER", "product.update.owner", "Mrrdd64")
-val updateRepository = productValue("UPDATE_GITHUB_REPOSITORY", "product.update.repository", "RSLapp")
+val updateRepository = productValue("UPDATE_GITHUB_REPOSITORY", "product.update.repository", "Befres-Bere")
 val updateChannel = productValue("UPDATE_CHANNEL", "product.update.channel", "stable")
 val selectedModules = productValue("PRODUCT_MODULES", "product.modules", "home,ai,updates,settings")
     .split(",").map { it.trim().lowercase() }.filter { it.isNotBlank() }.toSet() + "home"
@@ -96,7 +96,7 @@ abstract class GenerateProductFeaturesTask : org.gradle.api.DefaultTask() {
     @org.gradle.api.tasks.TaskAction
     fun generate() {
         val selected = selectedModules.get()
-        val packageDir = outputDirectory.get().asFile.resolve("com/rslapp/android")
+        val packageDir = outputDirectory.get().asFile.resolve("ir/RSL/BefresBere/android")
         packageDir.mkdirs()
         val source = buildString {
             appendLine("package ir.RSL.BefresBere.android")
