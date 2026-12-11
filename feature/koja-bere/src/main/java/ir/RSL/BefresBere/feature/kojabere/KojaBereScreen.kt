@@ -118,7 +118,7 @@ private fun ProviderConnectionsScreen(
         if (providerId in setOf("telegram.bot", "email.smtp")) {
             while (isActive) {
                 ownConnections.filter { it.enabled }.forEach { connection -> client.pollIncomingEvents(connection.id) }
-                delay(5000)
+                delay(if (providerId == "email.smtp") 30000 else 5000)
             }
         }
     }
