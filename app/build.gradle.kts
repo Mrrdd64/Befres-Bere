@@ -88,6 +88,7 @@ dependencies {
     implementation(project(":feature:molazem"))
     implementation(project(":feature:chaparkhane"))
     implementation(project(":feature:ajan"))
+    implementation(libs.androidx.work.runtime.ktx)
     if ("home" in selectedModules) implementation(project(":feature:home"))
     if ("settings" in selectedModules) implementation(project(":feature:settings"))
     if ("updates" in selectedModules) implementation(project(":feature:updates"))
