@@ -142,7 +142,7 @@ class IntegrationRuntime private constructor(context: Context) : IntegrationClie
     }
 
     companion object {
-        private const val DATA_KEY = "encrypted_connections_v1"
+        private const val DATA_KEY = "encrypted_connections_v1"\n        private const val EVENTS_KEY = "encrypted_pending_events_v1"\n        private const val MAX_PENDING_EVENTS = 500
         private const val KEY_ALIAS = "befres_bere_integrations_v1"
         private const val ANDROID_KEY_STORE = "AndroidKeyStore"
         private const val TRANSFORMATION = "AES/GCM/NoPadding"

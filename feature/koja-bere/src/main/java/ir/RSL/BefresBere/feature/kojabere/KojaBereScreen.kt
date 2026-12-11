@@ -145,7 +145,7 @@ private fun ProviderConnectionsScreen(
                             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                                 OutlinedButton(
                                     enabled = connection.enabled && runningId == null &&
-                                        provider.availability == ProviderAvailability.READY,
+                                        provider.availability == ProviderAvailability.READY ||\n                                        provider.availability == ProviderAvailability.CONFIGURATION_REQUIRED,
                                     onClick = {
                                         runningId = connection.id
                                         scope.launch {
