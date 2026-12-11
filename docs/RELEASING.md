@@ -35,7 +35,7 @@ keytool -genkeypair -v -keystore befresbere-release.jks -alias befresbere -keyal
 
 1. در `app/build.gradle.kts`، برای هر انتشار `versionCode` را افزایش دهید و `versionName` را تغییر دهید.
 2. تغییرات را روی `main` ثبت کنید و منتظر موفقیت Android CI بمانید.
-3. یک Tag مطابق نسخه بسازید؛ برای مثال `v0.2.0`.
+3. یک Tag مطابق نسخه بسازید؛ برای مثال `v1.0.0`.
 4. با Push کردن Tag، فایل Release امضاشده ساخته و به GitHub Releases منتشر می‌شود.
 5. هر Release شامل APK و فایل `update.json` است. برنامه از Release آخر اطلاعات نسخه را می‌خواند و SHA-256 فایل APK را قبل از باز کردن نصب‌کننده اندروید بررسی می‌کند.
 
