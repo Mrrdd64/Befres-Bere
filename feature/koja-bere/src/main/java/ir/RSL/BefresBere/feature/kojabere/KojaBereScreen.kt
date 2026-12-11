@@ -3,20 +3,22 @@ package ir.RSL.BefresBere.feature.kojabere
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.unit.dp
 import ir.RSL.BefresBere.core.integrationapi.*
 import ir.RSL.BefresBere.core.integrationruntime.IntegrationRuntime
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import org.json.JSONObject
 import java.util.UUID
 
 @Composable
@@ -24,79 +26,143 @@ fun KojaBereScreen() {
     val context = LocalContext.current
     val client = remember(context) { IntegrationRuntime.get(context) }
     val connections = remember { mutableStateListOf<IntegrationConnection>().apply { addAll(client.connections()) } }
-    val scope = rememberCoroutineScope()
+    var selectedProvider by remember { mutableStateOf<String?>(null) }
+
+    if (selectedProvider == null) {
+        ProviderCatalogScreen(connections) { selectedProvider = it }
+    } else {
+        ProviderConnectionsScreen(
+            providerId = selectedProvider!!, connections = connections, client = client,
+            onBack = { selectedProvider = null },
+            onSave = { item -> client.saveConnection(item); updateConnection(connections, item) }
+        )
+    }
+}
+
+@Composable
+private fun ProviderCatalogScreen(connections: List<IntegrationConnection>, onOpen: (String) -> Unit) {
+    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text("کجا بره؟", style = MaterialTheme.typography.headlineMedium)
+        Text("سرویس را انتخاب کن؛ ساخت و مدیریت اتصال‌ها در صفحه اختصاصی همان سرویس انجام می‌شود.",
+            color = MaterialTheme.colorScheme.onSurfaceVariant)
+        LazyColumn(verticalArrangement = Arrangement.spacedBy(9.dp)) {
+            items(IntegrationProviderCatalog.all, key = { it.id }) { provider ->
+                val count = connections.count { it.providerId == provider.id }
+                Card(Modifier.fillMaxWidth(), onClick = { onOpen(provider.id) }) {
+                    Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(provider.title, style = MaterialTheme.typography.titleMedium)
+                            Text(provider.description, style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                StatusLabel(provider.availability)
+                                Text("$count اتصال", style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                        }
+                        Text("ورود  ›", color = MaterialTheme.colorScheme.primary)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun StatusLabel(status: ProviderAvailability) {
+    val label = when (status) {
+        ProviderAvailability.READY -> "آماده"
+        ProviderAvailability.CONFIGURATION_REQUIRED -> "نیازمند تنظیم"
+        ProviderAvailability.LIMITED -> "دارای محدودیت"
+        ProviderAvailability.DEVELOPMENT_REQUIRED -> "در حال توسعه"
+    }
+    val color = when (status) {
+        ProviderAvailability.READY -> MaterialTheme.colorScheme.primary
+        ProviderAvailability.CONFIGURATION_REQUIRED -> MaterialTheme.colorScheme.tertiary
+        ProviderAvailability.LIMITED, ProviderAvailability.DEVELOPMENT_REQUIRED -> MaterialTheme.colorScheme.error
+    }
+    Text(label, color = color, style = MaterialTheme.typography.labelSmall)
+}
+
+@Composable
+private fun ProviderConnectionsScreen(
+    providerId: String,
+    connections: SnapshotStateList<IntegrationConnection>,
+    client: IntegrationClient,
+    onBack: () -> Unit,
+    onSave: (IntegrationConnection) -> Unit
+) {
+    val provider = IntegrationProviderCatalog.find(providerId) ?: return
+    val ownConnections = connections.filter { it.providerId == providerId }
     var editorOpen by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf<IntegrationConnection?>(null) }
     var runningId by remember { mutableStateOf<String?>(null) }
-    var resultId by remember { mutableStateOf<String?>(null) }
-    var resultText by remember { mutableStateOf<String?>(null) }
+    var resultById by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
+    val scope = rememberCoroutineScope()
 
-    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("کجا بره؟", style = MaterialTheme.typography.headlineMedium)
-        Text("مرکز اتصال سرویس‌ها و APIهای خارجی به بفرس بره.",
+    LaunchedEffect(providerId, ownConnections.map { it.id to it.enabled }) {
+        if (providerId == "telegram.bot") {
+            while (isActive) {
+                ownConnections.filter { it.enabled }.forEach { connection -> client.pollIncomingEvents(connection.id) }
+                delay(5000)
+            }
+        }
+    }
+
+    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            TextButton(onClick = onBack) { Text("‹ بازگشت") }
+            Text(provider.title, style = MaterialTheme.typography.headlineSmall)
+        }
+        Text(provider.description, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(provider.guide, style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)) {
-            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text("چندحسابی و چنداتصالی", style = MaterialTheme.typography.titleMedium)
-                Text("برای یک Provider می‌توانی چند اتصال مستقل با توکن و تنظیمات جداگانه بسازی.",
-                    style = MaterialTheme.typography.bodySmall)
-            }
+        if (providerId == "telegram.bot") {
+            Text("دریافت پیام‌ها تا وقتی این صفحه باز است فعال می‌ماند. دریافت پس‌زمینه‌ای هنوز در این مرحله فعال نیست.",
+                style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.tertiary)
         }
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween) {
-            Text("اتصال‌های من (" + connections.size + ")", style = MaterialTheme.typography.titleLarge)
-            Button(onClick = { editing = null; editorOpen = true }) { Text("اتصال جدید") }
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text("اتصال‌های من (${ownConnections.size})", style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.weight(1f))
+            Button(onClick = { editing = null; editorOpen = true }) { Text("+ اتصال جدید") }
         }
-        if (connections.isEmpty()) {
-            Card(Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text("هنوز اتصالی نساخته‌ای.")
-                    Text("یک اتصال Custom REST با آدرس HTTPS بساز.",
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-            }
+        if (ownConnections.isEmpty()) {
+            Card(Modifier.fillMaxWidth()) { Text("هنوز اتصالی برای ${provider.title} نساخته‌ای.", Modifier.padding(16.dp)) }
         } else {
             LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(connections, key = { it.id }) { connection ->
+                items(ownConnections, key = { it.id }) { connection ->
                     Card(Modifier.fillMaxWidth()) {
-                        Column(Modifier.padding(13.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Column(Modifier.padding(13.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Column(Modifier.weight(1f)) {
                                     Text(connection.name, style = MaterialTheme.typography.titleMedium)
-                                    Text(connection.method + " • Custom REST API",
-                                        style = MaterialTheme.typography.labelSmall,
+                                    Text(provider.title, style = MaterialTheme.typography.labelSmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 }
-                                Switch(checked = connection.enabled, onCheckedChange = {
-                                    val updated = connection.copy(enabled = it)
-                                    client.saveConnection(updated)
-                                    updateConnection(connections, updated)
-                                })
+                                Switch(checked = connection.enabled, onCheckedChange = { onSave(connection.copy(enabled = it)) })
                             }
-                            Text(connection.baseUrl, style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            if (resultId == connection.id && resultText != null) {
-                                Text(resultText!!, style = MaterialTheme.typography.bodySmall)
-                            }
-                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                Button(enabled = connection.enabled && runningId == null, onClick = {
-                                    runningId = connection.id
-                                    scope.launch {
-                                        val result = client.execute(IntegrationAction(connection.id))
-                                        resultId = connection.id
-                                        resultText = if (result.success) {
-                                            "موفق • HTTP " + result.statusCode + "\n" + result.responseBody.take(900)
-                                        } else {
-                                            "ناموفق • " + (result.error ?: "خطا") + "\n" + result.responseBody.take(500)
+                            resultById[connection.id]?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+                            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                OutlinedButton(
+                                    enabled = connection.enabled && runningId == null &&
+                                        provider.availability == ProviderAvailability.READY,
+                                    onClick = {
+                                        runningId = connection.id
+                                        scope.launch {
+                                            val method = if (providerId == "telegram.bot") "getMe" else null
+                                            val result = client.execute(IntegrationAction(connection.id, method))
+                                            resultById = resultById + (connection.id to
+                                                if (result.success) "اتصال موفق • HTTP ${result.statusCode}"
+                                                else "ناموفق • ${result.error ?: "خطا"}")
+                                            runningId = null
                                         }
-                                        runningId = null
                                     }
-                                }) { Text(if (runningId == connection.id) "در حال اجرا" else "آزمایش") }
+                                ) { Text(if (runningId == connection.id) "در حال تست" else "تست") }
                                 OutlinedButton(onClick = { editing = connection; editorOpen = true }) { Text("ویرایش") }
                                 TextButton(onClick = {
                                     client.deleteConnection(connection.id)
                                     connections.removeAll { it.id == connection.id }
-                                    if (resultId == connection.id) { resultId = null; resultText = null }
+                                    resultById = resultById - connection.id
                                 }) { Text("حذف") }
                             }
                         }
@@ -104,59 +170,92 @@ fun KojaBereScreen() {
                 }
             }
         }
-        Text("نسخه ۱.۰.۲: Custom REST خروجی و API داخلی رویدادها فعال است. دریافت رویداد از سرویس‌های خارجی و Polling در توسعه Providerهای بعدی تکمیل می‌شود.",
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
     if (editorOpen) {
-        ConnectionEditor(editing, onDismiss = { editorOpen = false }, onSave = {
-            client.saveConnection(it)
-            updateConnection(connections, it)
+        ProviderConnectionEditor(providerId, editing, onDismiss = { editorOpen = false }) {
+            onSave(it)
             editorOpen = false
-        })
+        }
     }
-}
-
-private fun updateConnection(list: SnapshotStateList<IntegrationConnection>, item: IntegrationConnection) {
-    val index = list.indexOfFirst { it.id == item.id }
-    if (index >= 0) list[index] = item else list.add(0, item)
 }
 
 @Composable
-private fun ConnectionEditor(
+private fun ProviderConnectionEditor(
+    providerId: String,
     initial: IntegrationConnection?,
     onDismiss: () -> Unit,
     onSave: (IntegrationConnection) -> Unit
 ) {
+    val provider = IntegrationProviderCatalog.find(providerId) ?: return
+    val config = remember(initial) { runCatching { JSONObject(initial?.configJson ?: "{}") }.getOrDefault(JSONObject()) }
     var name by remember(initial) { mutableStateOf(initial?.name.orEmpty()) }
-    var url by remember(initial) { mutableStateOf(initial?.baseUrl.orEmpty()) }
-    var method by remember(initial) { mutableStateOf(initial?.method ?: "GET") }
-    var authText by remember(initial) { mutableStateOf(initial?.authType?.name ?: "NONE") }
+    var endpoint by remember(initial) { mutableStateOf(initial?.baseUrl.orEmpty()) }
     var secret by remember(initial) { mutableStateOf(initial?.secret.orEmpty()) }
-    var keyHeader by remember(initial) { mutableStateOf(initial?.apiKeyHeader ?: "X-API-Key") }
+    var method by remember(initial) { mutableStateOf(initial?.method ?: if (providerId == "telegram.bot") "sendMessage" else "GET") }
+    var authText by remember(initial) { mutableStateOf(initial?.authType?.name ?: "NONE") }
+    var apiHeader by remember(initial) { mutableStateOf(initial?.apiKeyHeader ?: "X-API-Key") }
     var headers by remember(initial) { mutableStateOf(initial?.headersJson ?: "{}") }
     var body by remember(initial) { mutableStateOf(initial?.bodyTemplate ?: "{}") }
+    var fieldA by remember(initial) { mutableStateOf(config.optString("fieldA")) }
+    var fieldB by remember(initial) { mutableStateOf(config.optString("fieldB")) }
+    var fieldC by remember(initial) { mutableStateOf(config.optString("fieldC")) }
     var error by remember { mutableStateOf<String?>(null) }
-    val auth = runCatching { IntegrationAuthType.valueOf(authText.trim().uppercase()) }
-        .getOrDefault(IntegrationAuthType.NONE)
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(if (initial == null) "اتصال سفارشی جدید" else "ویرایش اتصال") },
+        title = { Text(if (initial == null) "اتصال جدید ${provider.title}" else "ویرایش اتصال ${provider.title}") },
         text = {
-            Column(Modifier.fillMaxWidth().heightIn(max = 520.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                OutlinedTextField(name, { name = it }, label = { Text("نام اتصال") }, singleLine = true)
-                OutlinedTextField(url, { url = it }, label = { Text("آدرس کامل API (HTTPS)") }, singleLine = true)
-                OutlinedTextField(method, { method = it.uppercase() }, label = { Text("متد: GET / POST / PUT / DELETE") }, singleLine = true)
-                OutlinedTextField(authText, { authText = it.uppercase() }, label = { Text("احراز هویت: NONE / BEARER / API_KEY") }, singleLine = true)
-                if (auth == IntegrationAuthType.API_KEY) {
-                    OutlinedTextField(keyHeader, { keyHeader = it }, label = { Text("نام Header کلید") }, singleLine = true)
+            Column(Modifier.fillMaxWidth().heightIn(max = 540.dp).verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                HelpField(name, { name = it }, "نام اتصال", "یک نام دلخواه برای تشخیص این حساب وارد کن؛ مثلاً «ربات اطلاع‌رسانی».")
+                when (providerId) {
+                    "telegram.bot" -> {
+                        HelpField(secret, { secret = it }, "توکن ربات", "توکن را از BotFather بگیر. این مقدار محرمانه است.", true)
+                        HelpField(endpoint, { endpoint = it }, "Chat ID / شناسه مقصد", "شناسه عددی چت یا شناسه عمومی کانال مانند @my_channel.")
+                        HelpField(method, { method = it }, "عملیات پیش‌فرض", "یکی از sendMessage، sendPhoto یا sendDocument را وارد کن.")
+                        HelpField(body, { body = it }, "بدنه JSON", "برای پیام متنی نمونه: {\"text\":\"سلام\"}. شناسه مقصد خودکار اضافه می‌شود.")
+                    }
+                    "custom.http", "website.rest" -> {
+                        HelpField(endpoint, { endpoint = it }, "آدرس کامل API (HTTPS)", "آدرس endpoint را از مستندات سرویس بگیر؛ فقط HTTPS پذیرفته می‌شود.")
+                        HelpField(method, { method = it.uppercase() }, "متد HTTP", "یکی از GET، POST، PUT یا DELETE.")
+                        HelpField(authText, { authText = it.uppercase() }, "نوع احراز هویت", "NONE بدون کلید، BEARER برای Authorization یا API_KEY برای هدر اختصاصی.")
+                        if (authText != "NONE") HelpField(secret, { secret = it }, "توکن / کلید API", "کلید را از پنل سرویس بگیر و با کسی به اشتراک نگذار.", true)
+                        if (authText == "API_KEY") HelpField(apiHeader, { apiHeader = it }, "نام Header کلید", "مثلاً X-API-Key؛ دقیقاً مطابق مستندات API.")
+                        HelpField(headers, { headers = it }, "Headers JSON", "هدرهای اضافی در قالب شیء JSON؛ مثال: {\"Accept\":\"application/json\"}.")
+                        HelpField(body, { body = it }, "بدنه درخواست JSON", "بدنه‌ای که سرویس مقصد انتظار دارد.")
+                    }
+                    "bale.bot" -> {
+                        HelpField(secret, { secret = it }, "توکن ربات بله", "توکن را فقط از مسیر رسمی بله دریافت کن؛ adapter هنوز تأیید نشده.", true)
+                        HelpField(endpoint, { endpoint = it }, "شناسه مقصد", "شناسه چت یا مقصد را از مستندات رسمی بله بگیر.")
+                    }
+                    "instagram.graph" -> {
+                        HelpField(endpoint, { endpoint = it }, "شناسه حساب Instagram", "شناسه حساب حرفه‌ای متصل به Meta.")
+                        HelpField(secret, { secret = it }, "Access Token", "توکن با مجوزهای لازم از Meta Developer Dashboard.", true)
+                        HelpField(fieldA, { fieldA = it }, "شناسه اپ Meta", "App ID مربوط به اپ متا.")
+                    }
+                    "whatsapp.cloud" -> {
+                        HelpField(endpoint, { endpoint = it }, "Phone Number ID", "شناسه شماره تلفن را از WhatsApp Business Platform بگیر.")
+                        HelpField(secret, { secret = it }, "Access Token", "توکن دسترسی Cloud API از Meta.", true)
+                        HelpField(fieldA, { fieldA = it }, "نسخه Graph API", "نسخه فعال Graph API مطابق مستندات جاری.")
+                    }
+                    "email.smtp" -> {
+                        HelpField(endpoint, { endpoint = it }, "SMTP Host", "میزبان SMTP ارائه‌دهنده ایمیل؛ مثال smtp.example.com.")
+                        HelpField(fieldA, { fieldA = it }, "SMTP Port", "پورت SMTP؛ معمولاً 465 یا 587.")
+                        HelpField(fieldB, { fieldB = it }, "نام کاربری ایمیل", "معمولاً نشانی کامل ایمیل.")
+                        HelpField(secret, { secret = it }, "App Password", "رمز اختصاصی برنامه؛ رمز اصلی حساب را وارد نکن.", true)
+                        HelpField(fieldC, { fieldC = it }, "IMAP Host", "برای دریافت ایمیل، میزبان IMAP را جداگانه وارد کن.")
+                    }
+                    "sms.gateway" -> {
+                        HelpField(endpoint, { endpoint = it }, "آدرس HTTPS درگاه", "endpoint ارسال پیامک را از مستندات پنل ارائه‌دهنده بگیر.")
+                        HelpField(secret, { secret = it }, "API Key", "کلید API پنل پیامکی.", true)
+                        HelpField(fieldA, { fieldA = it }, "شماره فرستنده", "خط خدماتی یا شماره‌ای که پنل برای ارسال در اختیارت گذاشته است.")
+                    }
                 }
-                if (auth != IntegrationAuthType.NONE) {
-                    OutlinedTextField(secret, { secret = it }, label = { Text("کلید / توکن") }, singleLine = true, visualTransformation = PasswordVisualTransformation())
+                if (provider.availability == ProviderAvailability.DEVELOPMENT_REQUIRED ||
+                    provider.availability == ProviderAvailability.LIMITED) {
+                    Text("توجه: فرم تنظیمات قابل ذخیره است، اما adapter اجرایی این سرویس هنوز تکمیل/تأیید نشده؛ ذخیره اتصال به معنی فعال بودن ارسال یا دریافت نیست.",
+                        color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
                 }
-                OutlinedTextField(headers, { headers = it }, label = { Text("Headers در قالب JSON") }, minLines = 2, maxLines = 3)
-                OutlinedTextField(body, { body = it }, label = { Text("بدنه درخواست JSON") }, minLines = 2, maxLines = 4)
                 if (error != null) Text(error!!, color = MaterialTheme.colorScheme.error)
             }
         },
@@ -164,23 +263,52 @@ private fun ConnectionEditor(
             Button(onClick = {
                 error = when {
                     name.isBlank() -> "نام اتصال را وارد کن."
-                    !url.startsWith("https://", true) -> "آدرس باید HTTPS باشد."
-                    method !in setOf("GET", "POST", "PUT", "DELETE") -> "متد درخواست معتبر نیست."
-                    authText.trim().uppercase() !in setOf("NONE", "BEARER", "API_KEY") -> "نوع احراز هویت معتبر نیست."
-                    runCatching { org.json.JSONObject(headers.ifBlank { "{}" }) }.isFailure -> "Headers باید JSON معتبر باشد."
-                    method != "GET" && runCatching { org.json.JSONObject(body.ifBlank { "{}" }) }.isFailure -> "بدنه باید JSON معتبر باشد."
-                    auth != IntegrationAuthType.NONE && secret.isBlank() -> "کلید یا توکن را وارد کن."
+                    providerId in setOf("telegram.bot", "bale.bot") && secret.isBlank() -> "توکن ربات الزامی است."
+                    providerId == "telegram.bot" && endpoint.isBlank() -> "شناسه مقصد الزامی است."
+                    providerId in setOf("custom.http", "website.rest", "sms.gateway") &&
+                        !endpoint.startsWith("https://", true) -> "آدرس باید HTTPS باشد."
+                    providerId == "custom.http" && method !in setOf("GET", "POST", "PUT", "DELETE") -> "متد HTTP معتبر نیست."
+                    providerId == "custom.http" && runCatching { JSONObject(headers.ifBlank { "{}" }) }.isFailure -> "Headers باید JSON معتبر باشد."
+                    providerId == "custom.http" && method != "GET" && runCatching { JSONObject(body.ifBlank { "{}" }) }.isFailure -> "بدنه باید JSON معتبر باشد."
                     else -> null
                 }
-                if (error == null) onSave(IntegrationConnection(
-                    id = initial?.id ?: UUID.randomUUID().toString(),
-                    providerId = "custom.http", name = name.trim(), baseUrl = url.trim(),
-                    method = method, authType = auth, secret = secret, apiKeyHeader = keyHeader.trim(),
-                    headersJson = headers.ifBlank { "{}" }, bodyTemplate = body.ifBlank { "{}" },
-                    enabled = initial?.enabled ?: true
-                ))
+                if (error == null) {
+                    val configOut = JSONObject()
+                    if (fieldA.isNotBlank()) configOut.put("fieldA", fieldA.trim())
+                    if (fieldB.isNotBlank()) configOut.put("fieldB", fieldB.trim())
+                    if (fieldC.isNotBlank()) configOut.put("fieldC", fieldC.trim())
+                    onSave(IntegrationConnection(
+                        id = initial?.id ?: UUID.randomUUID().toString(), providerId = providerId,
+                        name = name.trim(), baseUrl = endpoint.trim(), method = method.trim(),
+                        authType = runCatching { IntegrationAuthType.valueOf(authText) }.getOrDefault(IntegrationAuthType.NONE),
+                        secret = secret, apiKeyHeader = apiHeader.trim(),
+                        headersJson = headers.ifBlank { "{}" }, bodyTemplate = body.ifBlank { "{}" },
+                        enabled = initial?.enabled ?: true, configJson = configOut.toString()
+                    ))
+                }
             }) { Text("ذخیره") }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("انصراف") } }
     )
+}
+
+@Composable
+private fun HelpField(value: String, onValueChange: (String) -> Unit, label: String, helpText: String, secret: Boolean = false) {
+    var showHelp by remember(label) { mutableStateOf(false) }
+    OutlinedTextField(
+        value = value, onValueChange = onValueChange, modifier = Modifier.fillMaxWidth(),
+        label = { Text(label) }, singleLine = true,
+        visualTransformation = if (secret) PasswordVisualTransformation() else androidx.compose.ui.text.input.VisualTransformation.None,
+        trailingIcon = { TextButton(onClick = { showHelp = true }) { Text("?") } }
+    )
+    if (showHelp) AlertDialog(
+        onDismissRequest = { showHelp = false },
+        confirmButton = { TextButton(onClick = { showHelp = false }) { Text("متوجه شدم") } },
+        title = { Text(label) }, text = { Text(helpText) }
+    )
+}
+
+private fun updateConnection(list: SnapshotStateList<IntegrationConnection>, item: IntegrationConnection) {
+    val index = list.indexOfFirst { it.id == item.id }
+    if (index >= 0) list[index] = item else list.add(0, item)
 }
