@@ -40,7 +40,7 @@ class IntegrationRuntime private constructor(context: Context) : IntegrationClie
 
     private val providers: Map<String, IntegrationProvider> = mapOf(
         CustomHttpProvider.ID to CustomHttpProvider(),
-        "website.rest" to CustomHttpProvider(),
+        "website.rest" to WebsiteRestProvider(preferences),
         TelegramBotProvider.ID to TelegramBotProvider(preferences),
         "bale.bot" to TelegramBotProvider(preferences, "bale.bot", "https://tapi.bale.ai/bot"),
         "whatsapp.cloud" to MetaMessagingProvider("whatsapp.cloud", isWhatsApp = true),
@@ -126,6 +126,7 @@ class IntegrationRuntime private constructor(context: Context) : IntegrationClie
             when (provider) {
                 is TelegramBotProvider -> provider.poll(connection) { event -> publishEvent(event) }
                 is EmailProvider -> provider.poll(connection) { event -> publishEvent(event) }
+                is WebsiteRestProvider -> provider.poll(connection) { event -> publishEvent(event) }
                 else -> IntegrationActionResult(false, error = "Polling برای این Provider در دسترس نیست.")
             }
         }.getOrElse { IntegrationActionResult(false, error = it.message ?: "خطای دریافت رویداد") }
@@ -352,6 +353,82 @@ private class TelegramBotProvider(
     }
 
     companion object { const val ID = "telegram.bot" }
+}
+
+/**
+ * Configurable REST event polling. The remote endpoint must expose a JSON array
+ * and accept a configurable cursor query parameter; no public webhook is hosted.
+ */
+private class WebsiteRestProvider(
+    private val preferences: android.content.SharedPreferences
+) : IntegrationProvider {
+    override val id = ID
+    override val capabilities = setOf(
+        IntegrationCapability.OUTBOUND_ACTIONS,
+        IntegrationCapability.INBOUND_EVENTS,
+        IntegrationCapability.MULTIPLE_CONNECTIONS,
+        IntegrationCapability.POLLING
+    )
+
+    override suspend fun execute(
+        connection: IntegrationConnection,
+        action: IntegrationAction
+    ): IntegrationActionResult = CustomHttpProvider().execute(connection, action)
+
+    suspend fun poll(
+        connection: IntegrationConnection,
+        publish: (IntegrationEvent) -> Unit
+    ): IntegrationActionResult = withContext(Dispatchers.IO) {
+        val config = JSONObject(connection.configJson)
+        val eventsUrl = config.optString("eventsUrl")
+        require(eventsUrl.startsWith("https://", true)) { "برای دریافت رویداد، Events URL امن الزامی است." }
+        val uri = URL(eventsUrl)
+        require(uri.userInfo == null) { "اطلاعات ورود نباید داخل URL قرار بگیرد." }
+        val cursorKey = "website_cursor_${connection.id}"
+        val previousCursor = preferences.getString(cursorKey, "").orEmpty()
+        val queryName = config.optString("cursorQueryParam", "since").ifBlank { "since" }
+        val requestUrl = if (previousCursor.isBlank()) eventsUrl else {
+            eventsUrl + (if (eventsUrl.contains("?")) "&" else "?") +
+                java.net.URLEncoder.encode(queryName, "UTF-8") + "=" +
+                java.net.URLEncoder.encode(previousCursor, "UTF-8")
+        }
+        val pollConnection = connection.copy(baseUrl = requestUrl, method = "GET", bodyTemplate = "")
+        val result = CustomHttpProvider().execute(pollConnection, IntegrationAction(connection.id, "GET"))
+        if (!result.success) return@withContext result
+        val root = org.json.JSONTokener(result.responseBody).nextValue()
+        val configArrayKey = config.optString("eventsArrayKey", "events").ifBlank { "events" }
+        val events = when (root) {
+            is JSONArray -> root
+            is JSONObject -> root.optJSONArray(configArrayKey)
+                ?: root.optJSONArray("data")
+                ?: root.optJSONArray("result")
+                ?: JSONArray().also { if (root.has(config.optString("eventIdField", "id"))) it.put(root) }
+            else -> throw IllegalStateException("پاسخ Events API باید آرایه JSON یا شیء دارای آرایه رویداد باشد.")
+        }
+        val idField = config.optString("eventIdField", "id").ifBlank { "id" }
+        var latestCursor = previousCursor
+        for (index in 0 until events.length()) {
+            val item = events.optJSONObject(index) ?: continue
+            val payload = item.toString()
+            val sourceId = item.optString(idField).ifBlank {
+                MessageDigest.getInstance("SHA-256").digest(payload.toByteArray(Charsets.UTF_8))
+                    .joinToString("") { "%02x".format(it) }
+            }
+            publish(IntegrationEvent(
+                id = "website:${connection.id}:$sourceId",
+                connectionId = connection.id,
+                providerId = ID,
+                type = "website.event",
+                payload = payload,
+                occurredAtEpochMillis = System.currentTimeMillis()
+            ))
+            latestCursor = sourceId
+        }
+        if (latestCursor != previousCursor) preferences.edit().putString(cursorKey, latestCursor).apply()
+        IntegrationActionResult(true, result.statusCode, "رویدادهای دریافت‌شده: ${events.length()}")
+    }
+
+    companion object { const val ID = "website.rest" }
 }
 
 /**
