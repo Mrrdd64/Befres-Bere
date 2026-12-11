@@ -1,4 +1,4 @@
-# RSLAPP AI Core
+# بفرس بره AI Core
 
 The AI workspace is split into three layers:
 
