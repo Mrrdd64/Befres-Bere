@@ -17,16 +17,16 @@ import java.util.concurrent.TimeUnit
 private const val KEY_AUTOMATION_ID = "molazem_automation_id"
 private const val KEY_OCCURRENCE_AT = "molazem_occurrence_at"
 
-internal fun scheduleAutomationDefinition(context: Context, definition: AutomationDefinition?) {
+internal fun scheduleAutomationDefinition(context: Context, automationId: String, definition: AutomationDefinition?) {
     if (definition == null || !definition.enabled || definition.kind != AutomationKind.SCHEDULED || definition.schedule == null) {
-        if (definition != null) WorkManager.getInstance(context).cancelUniqueWork(workName(definition.id))
+        WorkManager.getInstance(context).cancelUniqueWork(workName(automationId))
         return
     }
     enqueueNextOccurrence(context, definition, ExistingWorkPolicy.REPLACE)
 }
 
 internal fun reconcileScheduledAutomations(context: Context, repository: AutomationRepository) {
-    repository.all().forEach { scheduleAutomationDefinition(context, it) }
+    repository.all().forEach { scheduleAutomationDefinition(context, it.id, it) }
 }
 
 private fun enqueueNextOccurrence(context: Context, definition: AutomationDefinition, policy: ExistingWorkPolicy) {
