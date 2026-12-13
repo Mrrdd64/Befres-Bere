@@ -90,17 +90,3 @@ class DefaultAutomationEngineTest {
         assertEquals("سلام \"دوست من\"", JSONObject(result.single().body).getString("text"))
     }
 }
-}conditions":[{"path":"chat.title","operator":"contains","value":"گروه"}]}"""
-        val definition = automation(
-            filter = filter,
-            body = """{"text":"{{event.text}}"}"""
-        )
-        val engine = DefaultAutomationEngine(FakeRepository(listOf(definition)))
-        val result = engine.evaluate(AutomationInput(
-            "evt", "telegram.bot", "telegram.bot.message",
-            """{"chat":{"title":"گروه فیلم‌سازی"},"text":"سلام \"دوست من\""}""", 100L
-        ))
-        assertEquals(1, result.size)
-        assertEquals("سلام \"دوست من\"", JSONObject(result.single().body).getString("text"))
-    }
-}
