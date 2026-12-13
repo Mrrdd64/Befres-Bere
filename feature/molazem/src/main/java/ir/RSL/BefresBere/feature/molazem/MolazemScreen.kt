@@ -73,7 +73,7 @@ fun MolazemScreen(
         actionDrafts.clear()
         item?.actions?.forEach { action ->
             val connection = availableConnections.firstOrNull { it.id == action.connectionId }
-            val isBot = connection?.providerId in setOf("bale.bot", "telegram.bot")
+            val isBot = connection?.providerId == "bale.bot" || connection?.providerId == "telegram.bot"
             val body = if (isBot) runCatching { JSONObject(action.bodyTemplate).optString("text", "") }.getOrDefault(action.bodyTemplate) else action.bodyTemplate
             actionDrafts.add(ActionDraft(action.id, action.connectionId, action.method, body))
         }
@@ -332,7 +332,7 @@ fun MolazemScreen(
                                         selectedId = draft.connectionId,
                                         onSelect = { selected ->
                                             val destination = availableConnections.firstOrNull { it.id == selected }
-                                            val updated = if (destination?.providerId in setOf("bale.bot", "telegram.bot")) {
+                                            val updated = if (destination?.providerId == "bale.bot" || destination?.providerId == "telegram.bot") {
                                                 draft.copy(connectionId = selected, method = "sendMessage", body = "{{event.text}}")
                                             } else {
                                                 draft.copy(connectionId = selected, method = destination?.method ?: "POST", body = destination?.bodyTemplate ?: "{}")
