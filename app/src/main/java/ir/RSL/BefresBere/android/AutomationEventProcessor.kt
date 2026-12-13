@@ -24,8 +24,14 @@ object AutomationEventProcessor {
             val engine = DefaultAutomationEngine(repository)
             val scheduler = createScheduler(context, client)
             pending.forEach { event ->
-                engine.evaluate(AutomationInput(event.id, event.providerId, event.type, event.payload, event.occurredAtEpochMillis))
-                    .forEach { scheduler.enqueue(it) }
+                engine.evaluate(AutomationInput(
+                    eventId = event.id,
+                    providerId = event.providerId,
+                    eventType = event.type,
+                    payloadJson = event.payload,
+                    receivedAtEpochMillis = event.occurredAtEpochMillis,
+                    connectionId = event.connectionId
+                )).forEach { scheduler.enqueue(it) }
                 client.acknowledgeEvents(setOf(event.id))
             }
             scheduleNext(context, scheduler)
@@ -41,8 +47,14 @@ object AutomationEventProcessor {
             val current = client.pendingEvents().firstOrNull { it.id == event.id } ?: return
             val engine = DefaultAutomationEngine(SharedPreferencesAutomationRepository(context))
             val scheduler = createScheduler(context, client)
-            engine.evaluate(AutomationInput(current.id, current.providerId, current.type, current.payload, current.occurredAtEpochMillis))
-                .forEach { scheduler.enqueue(it) }
+            engine.evaluate(AutomationInput(
+                eventId = current.id,
+                providerId = current.providerId,
+                eventType = current.type,
+                payloadJson = current.payload,
+                receivedAtEpochMillis = current.occurredAtEpochMillis,
+                connectionId = current.connectionId
+            )).forEach { scheduler.enqueue(it) }
             client.acknowledgeEvents(setOf(current.id))
             scheduleNext(context, scheduler)
         } finally {

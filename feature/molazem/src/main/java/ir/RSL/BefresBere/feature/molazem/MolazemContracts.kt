@@ -16,7 +16,8 @@ data class AutomationInput(
     val providerId: String,
     val eventType: String,
     val payloadJson: String,
-    val receivedAtEpochMillis: Long
+    val receivedAtEpochMillis: Long,
+    val connectionId: String? = null
 )
 
 interface AutomationEngine {

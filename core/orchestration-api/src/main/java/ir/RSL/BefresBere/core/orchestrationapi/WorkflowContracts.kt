@@ -3,10 +3,34 @@ package ir.RSL.BefresBere.core.orchestrationapi
 import kotlinx.coroutines.flow.Flow
 
 /** Cross-module contracts for the Molazem -> Chaparkhane -> Ajan workflow. */
+enum class AutomationKind { EVENT, SCHEDULED }
+enum class ScheduleFrequency { HOURLY, DAILY, WEEKLY, MONTHLY }
+
+data class AutomationSchedule(
+    val frequency: ScheduleFrequency,
+    /** Minute of the hour (0..59); used by all frequencies. */
+    val minute: Int = 0,
+    /** Local hour (0..23); used by daily, weekly and monthly schedules. */
+    val hour: Int = 9,
+    /** ISO day of week: Monday=1 .. Sunday=7. */
+    val dayOfWeek: Int = 1,
+    /** Day of month: 1..31; shorter months use their final day. */
+    val dayOfMonth: Int = 1
+) {
+    init {
+        require(minute in 0..59)
+        require(hour in 0..23)
+        require(dayOfWeek in 1..7)
+        require(dayOfMonth in 1..31)
+    }
+}
+
 data class AutomationTrigger(
     val providerId: String,
     val eventType: String,
-    val filterJson: String = "{}"
+    val filterJson: String = "{}",
+    /** Optional account-level scope. Null means any connection for this provider. */
+    val connectionId: String? = null
 ) {
     init { require(providerId.isNotBlank()); require(eventType.isNotBlank()) }
 }
@@ -31,7 +55,10 @@ data class AutomationDefinition(
     val actions: List<AutomationAction>,
     val enabled: Boolean = true,
     val createdAtEpochMillis: Long,
-    val updatedAtEpochMillis: Long
+    val updatedAtEpochMillis: Long,
+    /** Defaults to EVENT so definitions saved by older app versions remain readable. */
+    val kind: AutomationKind = AutomationKind.EVENT,
+    val schedule: AutomationSchedule? = null
 ) {
     init {
         require(id.isNotBlank())
@@ -39,6 +66,9 @@ data class AutomationDefinition(
         require(actions.isNotEmpty()) { "An automation must contain at least one action." }
         require(actions.map { it.id }.distinct().size == actions.size) {
             "Automation action ids must be unique."
+        }
+        require(kind != AutomationKind.SCHEDULED || schedule != null) {
+            "A scheduled automation must have a schedule."
         }
     }
 }
