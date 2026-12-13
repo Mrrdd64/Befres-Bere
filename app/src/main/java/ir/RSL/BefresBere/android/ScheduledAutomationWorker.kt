@@ -88,6 +88,7 @@ class ScheduledAutomationWorker(context: Context, parameters: WorkerParameters) 
             return Result.success()
         }
 
+        val schedule = definition.schedule ?: return Result.success()
         val client = IntegrationRuntime.get(applicationContext)
         val monitor = PersistentOperationMonitor(applicationContext)
         val scheduler = PersistentDispatchScheduler(applicationContext, monitor, DispatchExecutor { request ->
@@ -100,7 +101,7 @@ class ScheduledAutomationWorker(context: Context, parameters: WorkerParameters) 
             .put("automationId", definition.id)
             .put("automationName", definition.name)
             .put("scheduledAt", occurrenceAt)
-            .put("frequency", definition.schedule.frequency.name)
+            .put("frequency", schedule.frequency.name)
             .toString()
         val dispatches = engine.evaluate(AutomationInput(
             eventId = eventId,
