@@ -109,7 +109,8 @@ class DefaultAutomationEngine(private val repository: AutomationRepository) : Au
                         automationId = automation.id,
                         actionId = action.id,
                         connectionId = action.connectionId,
-                        method = action.method,
+                        method = if (input.providerId in setOf("bale.bot", "telegram.bot") &&
+                            action.method.equals("sendMessage", ignoreCase = true)) "sendMessage" else action.method,
                         body = expandedBody,
                         scheduledAtEpochMillis = input.receivedAtEpochMillis,
                         correlationId = input.eventId
