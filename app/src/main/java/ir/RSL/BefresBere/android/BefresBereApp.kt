@@ -72,6 +72,7 @@ fun BefresBereApp(
             })
         }
         LaunchedEffect(integrationClient) {
+            reconcileScheduledAutomations(context, automationRepository)
             AutomationEventProcessor.processPending(context)
             scheduleAutomationEventWork(context)
             integrationClient.observeEvents().collect { event ->
@@ -245,7 +246,11 @@ fun BefresBereApp(
                         Destination.SETTINGS -> ProductSettingsScreen(themeMode, onThemeModeChange)
                         Destination.KOJA_BERE -> ProductKojaBereScreen()
                         Destination.MODULES -> ModuleManagerScreen(enabledModuleIds, onEnabledModuleIdsChanged)
-                        Destination.MOLAZEM -> MolazemScreen(automationRepository, integrationClient.connections().filter { it.enabled })
+                        Destination.MOLAZEM -> MolazemScreen(
+                            automationRepository,
+                            integrationClient.connections().filter { it.enabled },
+                            onAutomationChanged = { _, definition -> scheduleAutomationDefinition(context, definition) }
+                        )
                         Destination.CHAPARKHANE -> ChaparkhaneScreen(dispatchScheduler, onRunDue = { scheduleDispatchWork(context, 0L) })
                         Destination.AJAN -> AjanScreen(operationMonitor)
                     }
