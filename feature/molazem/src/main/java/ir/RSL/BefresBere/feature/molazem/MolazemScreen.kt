@@ -61,7 +61,7 @@ fun MolazemScreen(
         if (source != null) {
             runCatching {
                 val filter = JSONObject(source.filterJson)
-                val conditions = filter.optJSONArray("\\$conditions")
+                val conditions = filter.optJSONArray("\$conditions")
                 if (conditions != null && conditions.length() > 0) {
                     val first = conditions.getJSONObject(0)
                     conditionPath = first.optString("path")
@@ -99,7 +99,7 @@ fun MolazemScreen(
                     .put("operator", conditionOperator)
                     .put("value", conditionValue))
             }
-            val filterJson = if (conditions.length() == 0) "{}" else JSONObject().put("$conditions", conditions).toString()
+            val filterJson = if (conditions.length() == 0) "{}" else JSONObject().put("\$conditions", conditions).toString()
             val actions = actionDrafts.map { draft ->
                 val destination = availableConnections.firstOrNull { it.id == draft.connectionId }
                     ?: throw IllegalArgumentException("یکی از اتصال‌های مقصد انتخاب‌شده دیگر وجود ندارد.")
