@@ -17,6 +17,7 @@ fun DogholeLibraryScreen(
     modifier: Modifier = Modifier
 ) {
     var refresh by remember { mutableIntStateOf(0) }
+    var editorOpen by remember { mutableStateOf(false) }
     var editingId by remember { mutableStateOf<String?>(null) }
     var name by remember { mutableStateOf("") }
     var inputKind by remember { mutableStateOf(DogholeInputKind.TEXT) }
@@ -27,6 +28,7 @@ fun DogholeLibraryScreen(
     val commands = remember(refresh) { repository.all() }
 
     fun edit(item: DogholeCommand? = null) {
+        editorOpen = true
         editingId = item?.id
         name = item?.name.orEmpty()
         inputKind = item?.inputKind ?: DogholeInputKind.TEXT
@@ -50,6 +52,7 @@ fun DogholeLibraryScreen(
                 createdAtEpochMillis = old?.createdAtEpochMillis ?: now,
                 updatedAtEpochMillis = now
             ))
+            editorOpen = false
             editingId = null
             refresh++
         }.onFailure { error = it.message ?: "ذخیره امریه انجام نشد." }
@@ -64,7 +67,7 @@ fun DogholeLibraryScreen(
             }
         }
         HorizontalDivider()
-        if (editingId != null || name.isNotEmpty() || inputValue.isNotEmpty() || error != null) {
+        if (editorOpen) {
             Text(if (editingId == null) "ساخت امریه" else "ویرایش امریه", style = MaterialTheme.typography.titleMedium)
             OutlinedTextField(name, { name = it }, Modifier.fillMaxWidth(), label = { Text("نام امریه") }, singleLine = true)
             Text("نوع ورودی", style = MaterialTheme.typography.labelLarge)
@@ -82,7 +85,7 @@ fun DogholeLibraryScreen(
             }
             error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(onClick = { editingId = null; name = ""; inputValue = ""; error = null }, modifier = Modifier.weight(1f)) { Text("انصراف") }
+                OutlinedButton(onClick = { editorOpen = false; editingId = null; name = ""; inputValue = ""; error = null }, modifier = Modifier.weight(1f)) { Text("انصراف") }
                 Button(onClick = ::save, modifier = Modifier.weight(1f)) { Text("ذخیره امریه") }
             }
         } else {
