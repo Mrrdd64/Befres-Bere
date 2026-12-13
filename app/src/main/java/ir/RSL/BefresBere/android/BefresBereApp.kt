@@ -41,6 +41,7 @@ private enum class Destination(val title: String, val symbol: String) {
     KOJA_BERE("کجا بره؟", "⇄"),
     MODULES("ماژول‌ها", "▦"),
     MOLAZEM("مُلازِم", "⌘"),
+    MOLAZEM_DOGHOLE("دوگوله", "◎"),
     CHAPARKHANE("چاپارخانه", "⇧"),
     AJAN("آژان", "◷")
 }
@@ -62,6 +63,7 @@ fun BefresBereApp(
         val scope = rememberCoroutineScope()
         val context = LocalContext.current
         val automationRepository = remember { SharedPreferencesAutomationRepository(context) }
+        val dogholeRepository = remember { ir.RSL.BefresBere.feature.molazem.doghole.SharedPreferencesDogholeRepository(context) }
         val operationMonitor = remember { PersistentOperationMonitor(context) }
         val integrationClient = remember { IntegrationRuntime.get(context) }
         val automationEngine = remember { DefaultAutomationEngine(automationRepository) }
@@ -116,10 +118,11 @@ fun BefresBereApp(
                 Destination.KOJA_BERE -> "koja.bere"
                 Destination.MODULES -> "modules"
                 Destination.MOLAZEM -> "molazem"
+                Destination.MOLAZEM_DOGHOLE -> "molazem"
                 Destination.CHAPARKHANE -> "chaparkhane"
                 Destination.AJAN -> "ajan"
             }
-            if (currentId !in resolvedEnabledIds && selected !in setOf(Destination.MODULES, Destination.MOLAZEM, Destination.CHAPARKHANE, Destination.AJAN)) selected = Destination.HOME
+            if (currentId !in resolvedEnabledIds && selected !in setOf(Destination.MODULES, Destination.MOLAZEM, Destination.MOLAZEM_DOGHOLE, Destination.CHAPARKHANE, Destination.AJAN)) selected = Destination.HOME
         }
 
         ModalNavigationDrawer(
@@ -249,7 +252,12 @@ fun BefresBereApp(
                         Destination.MOLAZEM -> MolazemScreen(
                             automationRepository,
                             integrationClient.connections().filter { it.enabled },
-                            onAutomationChanged = { id, definition -> scheduleAutomationDefinition(context, id, definition) }
+                            onAutomationChanged = { id, definition -> scheduleAutomationDefinition(context, id, definition) },
+                            onOpenDoghole = { selected = Destination.MOLAZEM_DOGHOLE }
+                        )
+                        Destination.MOLAZEM_DOGHOLE -> ir.RSL.BefresBere.feature.molazem.doghole.DogholeLibraryScreen(
+                            repository = dogholeRepository,
+                            onBack = { selected = Destination.MOLAZEM }
                         )
                         Destination.CHAPARKHANE -> ChaparkhaneScreen(dispatchScheduler, onRunDue = { scheduleDispatchWork(context, 0L) })
                         Destination.AJAN -> AjanScreen(operationMonitor)

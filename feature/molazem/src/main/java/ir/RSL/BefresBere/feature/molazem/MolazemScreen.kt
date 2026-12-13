@@ -28,7 +28,8 @@ fun MolazemScreen(
     repository: AutomationRepository,
     availableConnections: List<IntegrationConnection> = emptyList(),
     modifier: Modifier = Modifier,
-    onAutomationChanged: (String, AutomationDefinition?) -> Unit = { _, _ -> }
+    onAutomationChanged: (String, AutomationDefinition?) -> Unit = { _, _ -> },
+    onOpenDoghole: () -> Unit = {}
 ) {
     var refresh by remember { mutableIntStateOf(0) }
     var selectedKind by remember { mutableStateOf(AutomationKind.EVENT) }
@@ -223,6 +224,7 @@ fun MolazemScreen(
                 Text("مُلازِم", style = MaterialTheme.typography.headlineSmall)
                 Text("کارهای خودکار را بساز و مدیریت کن.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
+            OutlinedButton(onClick = onOpenDoghole, modifier = Modifier.fillMaxWidth()) { Text("دوگوله · کتابخانه امریه‌ها") }
             Box(Modifier.fillMaxWidth()) {
                 OutlinedButton(onClick = { menuExpanded = true }, modifier = Modifier.fillMaxWidth()) { Text("دسته مُلازِم: " + kindLabel(selectedKind)) }
                 DropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
