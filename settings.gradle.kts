@@ -30,9 +30,11 @@ include(
     ":core:ai-runtime",
     ":core:orchestration-api",
     ":feature:molazem",
+    ":feature:molazem:dooghole",
     ":feature:chaparkhane",
     ":feature:ajan"
 )
+project(":feature:molazem:dooghole").projectDir = file("feature/molazem/dooghole")
 include(":core:integration-api", ":core:integration-runtime")
 if ("home" in selectedModules) include(":feature:home")
 if ("settings" in selectedModules) include(":feature:settings")
