@@ -82,7 +82,7 @@ fun MolazemScreen(
         actions.clear()
         item?.actions?.forEach { action ->
             val connection = availableConnections.firstOrNull { it.id == action.connectionId }
-            val bot = connection?.providerId in setOf("bale.bot", "telegram.bot")
+            val bot = connection?.providerId == "bale.bot" || connection?.providerId == "telegram.bot"
             val body = if (bot) runCatching { JSONObject(action.bodyTemplate).optString("text", "") }.getOrDefault(action.bodyTemplate) else action.bodyTemplate
             actions.add(ActionDraft(action.id, action.connectionId, action.method, body))
         }
@@ -198,12 +198,12 @@ fun MolazemScreen(
                                 }
                                 ConnectionPicker("اتصال مقصد", availableConnections, draft.connectionId) { selected ->
                                     val dest = availableConnections.firstOrNull { it.id == selected }
-                                    val bot = dest?.providerId in setOf("bale.bot", "telegram.bot")
+                                    val bot = dest?.providerId == "bale.bot" || dest?.providerId == "telegram.bot"
                                     actions[index] = if (bot) draft.copy(connectionId = selected, method = "sendMessage", body = if (selectedKind == AutomationKind.EVENT) "{{event.text}}" else "گزارش زمان‌بندی‌شده")
                                     else draft.copy(connectionId = selected, method = dest?.method ?: "POST", body = dest?.bodyTemplate ?: "{}")
                                 }
                                 val dest = availableConnections.firstOrNull { it.id == draft.connectionId }
-                                val bot = dest?.providerId in setOf("bale.bot", "telegram.bot")
+                                val bot = dest?.providerId == "bale.bot" || dest?.providerId == "telegram.bot"
                                 if (!bot) OutlinedTextField(draft.method, { actions[index] = draft.copy(method = it) }, Modifier.fillMaxWidth(), label = { Text("متد درخواست") }, singleLine = true)
                                 OutlinedTextField(draft.body, { actions[index] = draft.copy(body = it) }, Modifier.fillMaxWidth(), label = { Text(if (bot) "متن پیام" else "بدنه درخواست JSON") }, minLines = if (bot) 2 else 3)
                             }
