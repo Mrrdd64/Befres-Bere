@@ -185,6 +185,7 @@ fun MolazemScreen(
                         OutlinedTextField(minute, { minute = it.filter(Char::isDigit).take(2) }, Modifier.fillMaxWidth(), label = { Text("دقیقه (۰ تا ۵۹)") }, singleLine = true)
                         if (frequency == ScheduleFrequency.WEEKLY) ChoicePicker("روز هفته", (1..7).map(Int::toString), weekday, { weekday = it }, ::weekdayLabel)
                         if (frequency == ScheduleFrequency.MONTHLY) OutlinedTextField(monthday, { monthday = it.filter(Char::isDigit).take(2) }, Modifier.fillMaxWidth(), label = { Text("روز ماه (۱ تا ۳۱)") }, singleLine = true)
+                        Text("توجه: اندروید ممکن است اجرای پس‌زمینه را به‌دلیل باتری یا محدودیت‌های سیستم کمی عقب بیندازد؛ اجرای دقیق دقیقه‌ای تضمین‌شده نیست.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
                 Section(if (selectedKind == AutomationKind.EVENT) "۳. اقدام‌ها" else "۲. اقدام‌ها", "یک یا چند مقصد برای اجرای عملیات انتخاب کن.") {
