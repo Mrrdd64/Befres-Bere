@@ -249,7 +249,7 @@ fun BefresBereApp(
                         Destination.MOLAZEM -> MolazemScreen(
                             automationRepository,
                             integrationClient.connections().filter { it.enabled },
-                            onAutomationChanged = { _, definition -> scheduleAutomationDefinition(context, definition) }
+                            onAutomationChanged = { id, definition -> scheduleAutomationDefinition(context, id, definition) }
                         )
                         Destination.CHAPARKHANE -> ChaparkhaneScreen(dispatchScheduler, onRunDue = { scheduleDispatchWork(context, 0L) })
                         Destination.AJAN -> AjanScreen(operationMonitor)
