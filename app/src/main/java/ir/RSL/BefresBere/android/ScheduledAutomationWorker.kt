@@ -96,13 +96,15 @@ class ScheduledAutomationWorker(context: Context, parameters: WorkerParameters) 
             .put("scheduledAt", occurrenceAt)
             .put("frequency", definition.schedule.frequency.name)
             .toString()
-        engine.evaluate(AutomationInput(
+        val dispatches = engine.evaluate(AutomationInput(
             eventId = eventId,
             providerId = "internal.schedule",
             eventType = "internal.schedule",
             payloadJson = payload,
             receivedAtEpochMillis = occurrenceAt
-        )).forEach { scheduler.enqueue(it) }
+        ))
+        dispatches.forEach { scheduler.enqueue(it) }
+        if (dispatches.isNotEmpty()) scheduleDispatchWork(applicationContext, 0L)
 
         // APPEND_OR_REPLACE queues the next occurrence behind this worker without
         // cancelling the currently running occurrence.
