@@ -30,6 +30,7 @@ include(
     ":core:ai-runtime",
     ":core:orchestration-api",
     ":feature:molazem",
+    ":feature:dooghole",
     ":feature:chaparkhane",
     ":feature:ajan"
 )
