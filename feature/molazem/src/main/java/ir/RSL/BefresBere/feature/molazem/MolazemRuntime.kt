@@ -4,7 +4,6 @@ import android.content.Context
 import ir.RSL.BefresBere.core.orchestrationapi.*
 import org.json.JSONArray
 import org.json.JSONObject
-import org.json.JSONTokener
 import java.util.UUID
 
 class SharedPreferencesAutomationRepository(context: Context) : AutomationRepository {
@@ -91,18 +90,6 @@ class SharedPreferencesAutomationRepository(context: Context) : AutomationReposi
     private companion object { const val KEY = "definitions_v1" }
 }
 
-data class AutomationInput(
-    val eventId: String,
-    val providerId: String,
-    val eventType: String,
-    val payloadJson: String,
-    val receivedAtEpochMillis: Long,
-    val connectionId: String? = null
-)
-
-interface AutomationEngine {
-    fun evaluate(input: AutomationInput): List<DispatchRequest>
-}
 
 class DefaultAutomationEngine(private val repository: AutomationRepository) : AutomationEngine {
     override fun evaluate(input: AutomationInput): List<DispatchRequest> {
