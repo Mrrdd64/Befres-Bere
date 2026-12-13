@@ -189,9 +189,10 @@ class DefaultAutomationEngine(private val repository: AutomationRepository) : Au
     private fun valueAtPath(root: JSONObject, path: String): Any? {
         var current: Any? = root
         for (part in path.split('.')) {
-            current = when (current) {
-                is JSONObject -> current.opt(part)
-                is JSONArray -> part.toIntOrNull()?.let { current.opt(it) }
+            val node = current
+            current = when (node) {
+                is JSONObject -> node.opt(part)
+                is JSONArray -> part.toIntOrNull()?.let { node.opt(it) }
                 else -> return null
             }
         }
