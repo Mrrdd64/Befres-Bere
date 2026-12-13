@@ -36,6 +36,16 @@ Example Telegram trigger:
 
 For Bale, use provider ID `bale.bot` and event type `bale.bot.message`.
 
+### زمان‌بندی مُلازِم
+
+تعریف‌های مُلازِم دو نوع دارند:
+- `EVENT` (غلام حلقه‌به‌گوش): با رویداد ورودی از IntegrationRuntime فعال می‌شود.
+- `SCHEDULED` (کفتر کاکول‌به‌سر): با برنامه ساعتی، روزانه، هفتگی یا ماهانه اجرا می‌شود.
+
+زمان‌بندی در ساعت محلی دستگاه محاسبه می‌شود. برای هر اجرای زمان‌بندی‌شده، یک رویداد داخلی `internal.schedule` ساخته می‌شود و همان موتور ارزیابی موجود، اقدام‌ها را به صف چاپارخانه می‌فرستد. شناسه رویداد از شناسه مُلازِم و زمان وقوع ساخته می‌شود تا اجرای تکراری همان نوبت، درخواست تکراری نسازد.
+
+زمان‌بندی با OneTimeWorkRequest در WorkManager نگهداری می‌شود و پس از هر نوبت، نوبت بعدی ثبت می‌شود. این سازوکار **اجرای دقیق در دقیقه یا ثانیه را تضمین نمی‌کند**؛ Doze، بهینه‌سازی باتری، خاموش بودن دستگاه و محدودیت‌های سیستم‌عامل ممکن است اجرا را عقب بیندازند. برای زمان‌بندی دقیق‌تر در اندروید باید مجوز و محدودیت‌های AlarmManager / exact alarms جداگانه بررسی شوند.
+
 ### چاپارخانه (Chaparkhane)
 - Persists dispatch requests before execution.
 - Executes through the app-provided `DispatchExecutor`, which adapts the internal Integration API; this module does not know external provider protocols.
