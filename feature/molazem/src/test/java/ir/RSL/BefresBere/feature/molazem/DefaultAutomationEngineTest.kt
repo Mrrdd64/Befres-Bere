@@ -76,7 +76,7 @@ class DefaultAutomationEngineTest {
     }
 
     @Test fun nestedContainsConditionAndJsonEscapingWork() {
-        val filter = """{"${'[{"path":"chat.title","operator":"contains","value":"گروه"}]}"""
+        val filter = "{\"\$conditions\":[{\"path\":\"chat.title\",\"operator\":\"contains\",\"value\":\"گروه\"}]}"
         val definition = automation(
             filter = filter,
             body = """{"text":"{{event.text}}"}"""
