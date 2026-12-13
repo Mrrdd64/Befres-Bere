@@ -204,6 +204,7 @@ class DefaultAutomationEngine(private val repository: AutomationRepository) : Au
         "type" -> input.eventType
         "connection" -> input.connectionId.orEmpty()
         "payload" -> payload
+        "scheduledAt" -> input.receivedAtEpochMillis
         else -> valueAtPath(payload, path)
     }
 
