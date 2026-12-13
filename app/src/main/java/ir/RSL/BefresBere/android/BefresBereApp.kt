@@ -122,7 +122,7 @@ fun BefresBereApp(
                 Destination.CHAPARKHANE -> "chaparkhane"
                 Destination.AJAN -> "ajan"
             }
-            if (currentId !in resolvedEnabledIds && selected !in setOf(Destination.MODULES, Destination.MOLAZEM, Destination.CHAPARKHANE, Destination.AJAN)) selected = Destination.HOME
+            if (currentId !in resolvedEnabledIds && selected !in setOf(Destination.MODULES, Destination.MOLAZEM, Destination.MOLAZEM_DOGHOLE, Destination.CHAPARKHANE, Destination.AJAN)) selected = Destination.HOME
         }
 
         ModalNavigationDrawer(
