@@ -62,7 +62,7 @@ internal fun nextOccurrenceAfter(schedule: AutomationSchedule, afterEpochMillis:
         ScheduleFrequency.MONTHLY -> {
             fun inMonth(month: YearMonth): ZonedDateTime {
                 val day = schedule.dayOfMonth.coerceAtMost(month.lengthOfMonth())
-                return now.withDayOfMonth(day).withHour(schedule.hour).withMinute(schedule.minute).withSecond(0).withNano(0)
+                return month.atDay(day).atTime(schedule.hour, schedule.minute).atZone(zone)
             }
             val thisMonth = inMonth(YearMonth.from(now))
             if (thisMonth.isAfter(now)) thisMonth else inMonth(YearMonth.from(now).plusMonths(1))
