@@ -26,7 +26,13 @@ internal fun scheduleAutomationDefinition(context: Context, automationId: String
 }
 
 internal fun reconcileScheduledAutomations(context: Context, repository: AutomationRepository) {
-    repository.all().forEach { scheduleAutomationDefinition(context, it.id, it) }
+    repository.all().forEach { definition ->
+        if (definition.enabled && definition.kind == AutomationKind.SCHEDULED && definition.schedule != null) {
+            enqueueNextOccurrence(context, definition, ExistingWorkPolicy.KEEP)
+        } else {
+            WorkManager.getInstance(context).cancelUniqueWork(workName(definition.id))
+        }
+    }
 }
 
 private fun enqueueNextOccurrence(context: Context, definition: AutomationDefinition, policy: ExistingWorkPolicy) {
