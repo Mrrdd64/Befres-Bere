@@ -34,6 +34,14 @@ class SharedPreferencesAutomationRepository(context: Context) : AutomationReposi
                 .put("enabled", automation.enabled)
                 .put("created", automation.createdAtEpochMillis)
                 .put("updated", automation.updatedAtEpochMillis)
+                .put("kind", automation.kind.name)
+                .put("schedule", automation.schedule?.let { schedule -> JSONObject()
+                    .put("frequency", schedule.frequency.name)
+                    .put("minute", schedule.minute)
+                    .put("hour", schedule.hour)
+                    .put("dayOfWeek", schedule.dayOfWeek)
+                    .put("dayOfMonth", schedule.dayOfMonth)
+                } ?: JSONObject.NULL)
                 .put("trigger", JSONObject()
                     .put("provider", automation.trigger.providerId)
                     .put("type", automation.trigger.eventType)
@@ -69,6 +77,16 @@ class SharedPreferencesAutomationRepository(context: Context) : AutomationReposi
                     }
                 }
                 val connectionValue = trigger.opt("connectionId")
+                val scheduleJson = item.opt("schedule")
+                val schedule = if (scheduleJson == null || scheduleJson == JSONObject.NULL) null else (scheduleJson as JSONObject).let { value ->
+                    AutomationSchedule(
+                        frequency = ScheduleFrequency.valueOf(value.optString("frequency", "DAILY")),
+                        minute = value.optInt("minute", 0),
+                        hour = value.optInt("hour", 9),
+                        dayOfWeek = value.optInt("dayOfWeek", 1),
+                        dayOfMonth = value.optInt("dayOfMonth", 1)
+                    )
+                }
                 AutomationDefinition(
                     id = item.getString("id"),
                     name = item.getString("name"),
@@ -81,7 +99,9 @@ class SharedPreferencesAutomationRepository(context: Context) : AutomationReposi
                     actions = actions,
                     enabled = item.optBoolean("enabled", true),
                     createdAtEpochMillis = item.getLong("created"),
-                    updatedAtEpochMillis = item.getLong("updated")
+                    updatedAtEpochMillis = item.getLong("updated"),
+                    kind = runCatching { AutomationKind.valueOf(item.optString("kind", "EVENT")) }.getOrDefault(AutomationKind.EVENT),
+                    schedule = schedule
                 )
             }.getOrNull()
         }
