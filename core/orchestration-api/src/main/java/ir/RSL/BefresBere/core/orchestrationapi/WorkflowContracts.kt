@@ -6,7 +6,9 @@ import kotlinx.coroutines.flow.Flow
 data class AutomationTrigger(
     val providerId: String,
     val eventType: String,
-    val filterJson: String = "{}"
+    val filterJson: String = "{}",
+    /** Optional account-level scope. Null means any connection for this provider. */
+    val connectionId: String? = null
 ) {
     init { require(providerId.isNotBlank()); require(eventType.isNotBlank()) }
 }
