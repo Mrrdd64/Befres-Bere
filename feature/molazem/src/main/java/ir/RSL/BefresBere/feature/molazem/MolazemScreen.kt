@@ -1,10 +1,10 @@
 package ir.RSL.BefresBere.feature.molazem
 
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -27,480 +27,339 @@ private data class ActionDraft(
 fun MolazemScreen(
     repository: AutomationRepository,
     availableConnections: List<IntegrationConnection> = emptyList(),
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onAutomationChanged: (String, AutomationDefinition?) -> Unit = { _, _ -> }
 ) {
     var refresh by remember { mutableIntStateOf(0) }
+    var selectedKind by remember { mutableStateOf(AutomationKind.EVENT) }
+    var menuExpanded by remember { mutableStateOf(false) }
+    var editing by remember { mutableStateOf(false) }
     var editingId by remember { mutableStateOf<String?>(null) }
-    var showEditor by remember { mutableStateOf(false) }
-    var showDeleteId by remember { mutableStateOf<String?>(null) }
+    var deleteId by remember { mutableStateOf<String?>(null) }
     var name by remember { mutableStateOf("") }
     var triggerConnectionId by remember { mutableStateOf("") }
     var eventType by remember { mutableStateOf("") }
     var conditionPath by remember { mutableStateOf("") }
     var conditionOperator by remember { mutableStateOf("contains") }
     var conditionValue by remember { mutableStateOf("") }
+    var frequency by remember { mutableStateOf(ScheduleFrequency.DAILY) }
+    var hour by remember { mutableStateOf("9") }
+    var minute by remember { mutableStateOf("0") }
+    var weekday by remember { mutableStateOf("1") }
+    var monthday by remember { mutableStateOf("1") }
     var error by remember { mutableStateOf<String?>(null) }
-    val actionDrafts = remember { mutableStateListOf<ActionDraft>() }
+    val actions = remember { mutableStateListOf<ActionDraft>() }
     val definitions = remember(refresh) { repository.all() }
-    val triggerConnection = availableConnections.firstOrNull { it.id == triggerConnectionId }
-    val triggerEvents = eventTypesFor(triggerConnection?.providerId.orEmpty())
+    val filtered = definitions.filter { it.kind == selectedKind }
+    val sourceConnection = availableConnections.firstOrNull { it.id == triggerConnectionId }
+    val sourceEvents = eventTypesFor(sourceConnection?.providerId.orEmpty())
 
-    fun resetEditor(item: AutomationDefinition? = null) {
+    fun openEditor(kind: AutomationKind, item: AutomationDefinition? = null) {
+        selectedKind = kind
         editingId = item?.id
         name = item?.name.orEmpty()
-        val source = item?.trigger
-        triggerConnectionId = source?.connectionId
-            ?: availableConnections.firstOrNull { it.providerId == source?.providerId }?.id
-            ?: availableConnections.firstOrNull { it.providerId in setOf("bale.bot", "telegram.bot", "email.smtp", "website.rest") }?.id
-            ?: ""
-        eventType = source?.eventType
+        triggerConnectionId = item?.trigger?.connectionId
+            ?: availableConnections.firstOrNull { it.providerId in setOf("bale.bot", "telegram.bot", "email.smtp", "website.rest") }?.id.orEmpty()
+        eventType = item?.trigger?.eventType
             ?: eventTypesFor(availableConnections.firstOrNull { it.id == triggerConnectionId }?.providerId.orEmpty()).firstOrNull().orEmpty()
         conditionPath = ""
         conditionOperator = "contains"
         conditionValue = ""
-        if (source != null) {
-            runCatching {
-                val filter = JSONObject(source.filterJson)
-                val conditions = filter.optJSONArray("\$conditions")
-                if (conditions != null && conditions.length() > 0) {
-                    val first = conditions.getJSONObject(0)
-                    conditionPath = first.optString("path")
-                    conditionOperator = first.optString("operator", "contains")
-                    conditionValue = first.optString("value")
-                }
+        if (item != null) runCatching {
+            val conditions = JSONObject(item.trigger.filterJson).optJSONArray("$" + "conditions")
+            if (conditions != null && conditions.length() > 0) {
+                val c = conditions.getJSONObject(0)
+                conditionPath = c.optString("path")
+                conditionOperator = c.optString("operator", "contains")
+                conditionValue = c.optString("value")
             }
         }
-        actionDrafts.clear()
+        frequency = item?.schedule?.frequency ?: ScheduleFrequency.DAILY
+        hour = (item?.schedule?.hour ?: 9).toString()
+        minute = (item?.schedule?.minute ?: 0).toString()
+        weekday = (item?.schedule?.dayOfWeek ?: 1).toString()
+        monthday = (item?.schedule?.dayOfMonth ?: 1).toString()
+        actions.clear()
         item?.actions?.forEach { action ->
             val connection = availableConnections.firstOrNull { it.id == action.connectionId }
-            val isBot = connection?.providerId == "bale.bot" || connection?.providerId == "telegram.bot"
-            val body = if (isBot) runCatching { JSONObject(action.bodyTemplate).optString("text", "") }.getOrDefault(action.bodyTemplate) else action.bodyTemplate
-            actionDrafts.add(ActionDraft(action.id, action.connectionId, action.method, body))
+            val bot = connection?.providerId in setOf("bale.bot", "telegram.bot")
+            val body = if (bot) runCatching { JSONObject(action.bodyTemplate).optString("text", "") }.getOrDefault(action.bodyTemplate) else action.bodyTemplate
+            actions.add(ActionDraft(action.id, action.connectionId, action.method, body))
         }
-        if (actionDrafts.isEmpty()) {
-            val first = availableConnections.firstOrNull { it.providerId in setOf("bale.bot", "telegram.bot") }
-                ?: availableConnections.firstOrNull()
-            if (first != null) actionDrafts.add(defaultAction(first))
-        }
+        if (actions.isEmpty()) availableConnections.firstOrNull()?.let { actions.add(defaultAction(it, kind)) }
         error = null
+        editing = true
     }
 
-    val saveAutomation: () -> Unit = {
+    fun save() {
         runCatching {
-            require(name.isNotBlank()) { "برای اتوماسیون یک نام وارد کن." }
-            require(triggerConnection != null) { "اتصال مبدأ را انتخاب کن." }
-            require(eventType.isNotBlank()) { "نوع رویداد را انتخاب کن." }
-            require(actionDrafts.isNotEmpty()) { "حداقل یک اقدام اضافه کن." }
-            val conditions = JSONArray()
-            if (conditionPath.isNotBlank()) {
-                require(conditionOperator == "exists" || conditionValue.isNotBlank()) { "مقدار شرط را وارد کن." }
-                conditions.put(JSONObject()
-                    .put("path", conditionPath.trim())
-                    .put("operator", conditionOperator)
-                    .put("value", conditionValue))
-            }
-            val filterJson = if (conditions.length() == 0) "{}" else JSONObject().put("\$conditions", conditions).toString()
-            val actions = actionDrafts.map { draft ->
-                val destination = availableConnections.firstOrNull { it.id == draft.connectionId }
-                    ?: throw IllegalArgumentException("یکی از اتصال‌های مقصد انتخاب‌شده دیگر وجود ندارد.")
-                require(draft.body.isNotBlank()) { "محتوای اقدام خالی است." }
-                val isBot = destination.providerId in setOf("bale.bot", "telegram.bot")
-                val body = if (isBot) JSONObject().put("text", draft.body).toString() else {
-                    JSONObject(draft.body).toString()
+            require(name.isNotBlank()) { "برای مُلازِم یک نام وارد کن." }
+            require(actions.isNotEmpty()) { "حداقل یک اقدام اضافه کن." }
+            val trigger: AutomationTrigger
+            val schedule: AutomationSchedule?
+            if (selectedKind == AutomationKind.EVENT) {
+                require(sourceConnection != null) { "اتصال مبدأ را انتخاب کن." }
+                require(eventType.isNotBlank()) { "نوع رویداد را انتخاب کن." }
+                val conditions = JSONArray()
+                if (conditionPath.isNotBlank()) {
+                    require(conditionOperator == "exists" || conditionValue.isNotBlank()) { "مقدار شرط را وارد کن." }
+                    conditions.put(JSONObject().put("path", conditionPath.trim()).put("operator", conditionOperator).put("value", conditionValue))
                 }
-                AutomationAction(
-                    id = draft.id,
-                    connectionId = draft.connectionId,
-                    method = if (isBot) "sendMessage" else draft.method.ifBlank { destination.method },
-                    bodyTemplate = body
-                )
+                val filter = if (conditions.length() == 0) "{}" else JSONObject().put("$" + "conditions", conditions).toString()
+                trigger = AutomationTrigger(sourceConnection.providerId, eventType, filter, sourceConnection.id)
+                schedule = null
+            } else {
+                val h = hour.toIntOrNull()
+                val m = minute.toIntOrNull()
+                require(m != null && m in 0..59) { "دقیقه باید بین ۰ تا ۵۹ باشد." }
+                require(frequency == ScheduleFrequency.HOURLY || (h != null && h in 0..23)) { "ساعت باید بین ۰ تا ۲۳ باشد." }
+                val w = weekday.toIntOrNull() ?: 1
+                val d = monthday.toIntOrNull() ?: 1
+                require(frequency != ScheduleFrequency.WEEKLY || w in 1..7) { "روز هفته معتبر نیست." }
+                require(frequency != ScheduleFrequency.MONTHLY || d in 1..31) { "روز ماه باید بین ۱ تا ۳۱ باشد." }
+                trigger = AutomationTrigger("internal.schedule", "internal.schedule")
+                schedule = AutomationSchedule(frequency, m, h ?: 0, w, d)
+            }
+            val savedActions = actions.map { draft ->
+                val destination = availableConnections.firstOrNull { it.id == draft.connectionId }
+                    ?: throw IllegalArgumentException("اتصال مقصد انتخاب‌شده وجود ندارد.")
+                require(draft.body.isNotBlank()) { "محتوای اقدام خالی است." }
+                val bot = destination.providerId in setOf("bale.bot", "telegram.bot")
+                val body = if (bot) JSONObject().put("text", draft.body).toString() else JSONObject(draft.body).toString()
+                AutomationAction(draft.id, draft.connectionId, if (bot) "sendMessage" else draft.method.ifBlank { destination.method }, body)
             }
             val now = System.currentTimeMillis()
-            val previous = editingId?.let(repository::find)
-            repository.save(AutomationDefinition(
-                id = previous?.id ?: UUID.randomUUID().toString(),
+            val old = editingId?.let(repository::find)
+            val definition = AutomationDefinition(
+                id = old?.id ?: UUID.randomUUID().toString(),
                 name = name.trim(),
-                trigger = AutomationTrigger(
-                    providerId = triggerConnection.providerId,
-                    eventType = eventType,
-                    filterJson = filterJson,
-                    connectionId = triggerConnection.id
-                ),
-                actions = actions,
-                enabled = previous?.enabled ?: true,
-                createdAtEpochMillis = previous?.createdAtEpochMillis ?: now,
-                updatedAtEpochMillis = now
-            ))
-            showEditor = false
+                trigger = trigger,
+                actions = savedActions,
+                enabled = old?.enabled ?: true,
+                createdAtEpochMillis = old?.createdAtEpochMillis ?: now,
+                updatedAtEpochMillis = now,
+                kind = selectedKind,
+                schedule = schedule
+            )
+            repository.save(definition)
+            onAutomationChanged(definition.id, definition)
+            editing = false
             refresh++
-            error = null
-        }.onFailure { error = it.message ?: "ذخیره اتوماسیون انجام نشد." }
+        }.onFailure { error = it.message ?: "ذخیره مُلازِم انجام نشد." }
     }
 
-    Column(
-        modifier = modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Text("مُلازِم", style = MaterialTheme.typography.headlineSmall)
-                Text(
-                    "رویدادها را به کارهای خودکار تبدیل کن.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-            Button(onClick = {
-                resetEditor()
-                showEditor = true
-            }, enabled = availableConnections.isNotEmpty()) {
-                Text("ساخت اتوماسیون")
-            }
-        }
-
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            SummaryTile("همه", definitions.size.toString(), Modifier.weight(1f))
-            SummaryTile("فعال", definitions.count { it.enabled }.toString(), Modifier.weight(1f))
-            SummaryTile("غیرفعال", definitions.count { !it.enabled }.toString(), Modifier.weight(1f))
-        }
-
-        if (availableConnections.isEmpty()) {
-            Card(Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("هنوز اتصالی آماده نیست", style = MaterialTheme.typography.titleMedium)
-                    Text(
-                        "ابتدا در بخش «کجا بره؟» حداقل یک اتصال بساز. برای شروع، یک ربات بله یا تلگرام می‌تواند مبدأ یا مقصد اتوماسیون باشد.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+    Column(modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        if (editing) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                TextButton(onClick = { editing = false }) { Text("بازگشت") }
+                Column {
+                    Text(if (editingId == null) "ساخت مُلازِم جدید" else "ویرایش مُلازِم", style = MaterialTheme.typography.titleLarge)
+                    Text(kindLabel(selectedKind), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
-        } else if (definitions.isEmpty()) {
-            Card(Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("اولین اتوماسیونت را بساز", style = MaterialTheme.typography.titleMedium)
-                    Text(
-                        "مثلاً: وقتی ربات بله پیامی دریافت کرد، متن آن را برای یک مقصد دیگر بفرست.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Button(onClick = {
-                        resetEditor()
-                        showEditor = true
-                    }) { Text("شروع ساخت") }
+            HorizontalDivider()
+            Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                OutlinedTextField(name, { name = it }, Modifier.fillMaxWidth(), label = { Text("نام مُلازِم") }, singleLine = true)
+                if (selectedKind == AutomationKind.EVENT) {
+                    Section("۱. رویداد آغازگر", "اتصال و رویدادی را انتخاب کن که مُلازِم به آن واکنش نشان دهد.") {
+                        ConnectionPicker("اتصال مبدأ", availableConnections.filter { it.providerId in setOf("bale.bot", "telegram.bot", "email.smtp", "website.rest") }, triggerConnectionId) {
+                            triggerConnectionId = it
+                            eventType = eventTypesFor(availableConnections.firstOrNull { c -> c.id == it }?.providerId.orEmpty()).firstOrNull().orEmpty()
+                        }
+                        if (sourceEvents.isNotEmpty()) ChoicePicker("نوع رویداد", sourceEvents, eventType, { eventType = it }, ::eventLabel)
+                        else Text("این اتصال رویداد ورودی قابل استفاده ندارد.", color = MaterialTheme.colorScheme.error)
+                    }
+                    Section("۲. شرط اجرا", "اختیاری؛ بدون شرط، همه رویدادهای انتخاب‌شده اجرا می‌شوند.") {
+                        OutlinedTextField(conditionPath, { conditionPath = it }, Modifier.fillMaxWidth(), label = { Text("مسیر فیلد (اختیاری)") }, placeholder = { Text("text یا chat.id") }, singleLine = true)
+                        if (conditionPath.isNotBlank()) {
+                            ChoicePicker("نوع شرط", listOf("contains", "equals", "exists"), conditionOperator, { conditionOperator = it }) {
+                                when (it) { "contains" -> "شامل عبارت"; "equals" -> "برابر باشد"; else -> "وجود داشته باشد" }
+                            }
+                            if (conditionOperator != "exists") OutlinedTextField(conditionValue, { conditionValue = it }, Modifier.fillMaxWidth(), label = { Text("مقدار شرط") }, singleLine = true)
+                        }
+                    }
+                } else {
+                    Section("۱. زمان‌بندی", "زمان‌ها بر اساس منطقه زمانی فعلی گوشی محاسبه می‌شوند.") {
+                        ChoicePicker("تکرار", ScheduleFrequency.values().map { it.name }, frequency.name, { frequency = ScheduleFrequency.valueOf(it) }, ::frequencyLabel)
+                        if (frequency != ScheduleFrequency.HOURLY) OutlinedTextField(hour, { hour = it.filter(Char::isDigit).take(2) }, Modifier.fillMaxWidth(), label = { Text("ساعت (۰ تا ۲۳)") }, singleLine = true)
+                        OutlinedTextField(minute, { minute = it.filter(Char::isDigit).take(2) }, Modifier.fillMaxWidth(), label = { Text("دقیقه (۰ تا ۵۹)") }, singleLine = true)
+                        if (frequency == ScheduleFrequency.WEEKLY) ChoicePicker("روز هفته", (1..7).map(Int::toString), weekday, { weekday = it }, ::weekdayLabel)
+                        if (frequency == ScheduleFrequency.MONTHLY) OutlinedTextField(monthday, { monthday = it.filter(Char::isDigit).take(2) }, Modifier.fillMaxWidth(), label = { Text("روز ماه (۱ تا ۳۱)") }, singleLine = true)
+                    }
                 }
+                Section(if (selectedKind == AutomationKind.EVENT) "۳. اقدام‌ها" else "۲. اقدام‌ها", "یک یا چند مقصد برای اجرای عملیات انتخاب کن.") {
+                    actions.forEachIndexed { index, draft ->
+                        Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
+                            Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Text("اقدام " + (index + 1), modifier = Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
+                                    if (actions.size > 1) TextButton(onClick = { actions.removeAt(index) }) { Text("حذف") }
+                                }
+                                ConnectionPicker("اتصال مقصد", availableConnections, draft.connectionId) { selected ->
+                                    val dest = availableConnections.firstOrNull { it.id == selected }
+                                    val bot = dest?.providerId in setOf("bale.bot", "telegram.bot")
+                                    actions[index] = if (bot) draft.copy(connectionId = selected, method = "sendMessage", body = if (selectedKind == AutomationKind.EVENT) "{{event.text}}" else "گزارش زمان‌بندی‌شده")
+                                    else draft.copy(connectionId = selected, method = dest?.method ?: "POST", body = dest?.bodyTemplate ?: "{}")
+                                }
+                                val dest = availableConnections.firstOrNull { it.id == draft.connectionId }
+                                val bot = dest?.providerId in setOf("bale.bot", "telegram.bot")
+                                if (!bot) OutlinedTextField(draft.method, { actions[index] = draft.copy(method = it) }, Modifier.fillMaxWidth(), label = { Text("متد درخواست") }, singleLine = true)
+                                OutlinedTextField(draft.body, { actions[index] = draft.copy(body = it) }, Modifier.fillMaxWidth(), label = { Text(if (bot) "متن پیام" else "بدنه درخواست JSON") }, minLines = if (bot) 2 else 3)
+                            }
+                        }
+                    }
+                    OutlinedButton(onClick = { availableConnections.firstOrNull()?.let { actions.add(defaultAction(it, selectedKind)) } }, modifier = Modifier.fillMaxWidth()) { Text("افزودن اقدام") }
+                    Text(if (selectedKind == AutomationKind.EVENT) "متغیرها: {{event.text}}، {{event.chat.id}}، {{event.id}}" else "متغیرها: {{event.id}}، {{event.type}}، {{event.scheduledAt}}", style = MaterialTheme.typography.labelSmall)
+                }
+                error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(onClick = { editing = false }, modifier = Modifier.weight(1f)) { Text("انصراف") }
+                Button(onClick = { save() }, enabled = availableConnections.isNotEmpty(), modifier = Modifier.weight(1f)) { Text("ذخیره مُلازِم") }
             }
         } else {
-            Text("اتوماسیون‌های من", style = MaterialTheme.typography.titleMedium)
-            LazyColumn(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                items(definitions, key = { it.id }) { item ->
-                    Card(Modifier.fillMaxWidth()) {
-                        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                    Text(item.name, style = MaterialTheme.typography.titleMedium)
-                                    Text(
-                                        eventLabel(item.trigger.eventType) + "  ·  " +
-                                            (availableConnections.firstOrNull { it.id == item.trigger.connectionId }?.name ?: item.trigger.providerId),
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                }
-                                Switch(
-                                    checked = item.enabled,
-                                    onCheckedChange = { enabled ->
-                                        repository.save(item.copy(enabled = enabled, updatedAtEpochMillis = System.currentTimeMillis()))
+            Column {
+                Text("مُلازِم", style = MaterialTheme.typography.headlineSmall)
+                Text("کارهای خودکار را بساز و مدیریت کن.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Box(Modifier.fillMaxWidth()) {
+                OutlinedButton(onClick = { menuExpanded = true }, modifier = Modifier.fillMaxWidth()) { Text("دسته مُلازِم: " + kindLabel(selectedKind)) }
+                DropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
+                    AutomationKind.values().forEach { kind -> DropdownMenuItem(text = { Text(kindLabel(kind)) }, onClick = { selectedKind = kind; menuExpanded = false }) }
+                }
+            }
+            Button(onClick = { openEditor(selectedKind) }, enabled = availableConnections.isNotEmpty(), modifier = Modifier.fillMaxWidth()) { Text("＋  ساخت مُلازِم جدید") }
+            val active = filtered.count { it.enabled }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Tile("همه", filtered.size.toString(), Modifier.weight(1f))
+                Tile("فعال", active.toString(), Modifier.weight(1f))
+                Tile("غیرفعال", (filtered.size - active).toString(), Modifier.weight(1f))
+            }
+            Text(if (selectedKind == AutomationKind.EVENT) "غلام‌های حلقه‌به‌گوش" else "کفترهای کاکول‌به‌سر", style = MaterialTheme.typography.titleMedium)
+            if (availableConnections.isEmpty()) {
+                Card(Modifier.fillMaxWidth()) { Column(Modifier.padding(16.dp)) {
+                    Text("هنوز اتصالی آماده نیست", style = MaterialTheme.typography.titleMedium)
+                    Text("ابتدا در بخش «کجا بره؟» یک اتصال بساز.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                } }
+            } else if (filtered.isEmpty()) {
+                Card(Modifier.fillMaxWidth()) { Column(Modifier.padding(16.dp)) {
+                    Text("هنوز مُلازِمی در این دسته نساخته‌ای", style = MaterialTheme.typography.titleMedium)
+                    Text(if (selectedKind == AutomationKind.EVENT) "برای واکنش به رویدادها یک غلام حلقه‌به‌گوش بساز." else "برای اجرای خودکار در زمان مشخص یک کفتر کاکول‌به‌سر بساز.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                } }
+            } else {
+                LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    items(filtered, key = { it.id }) { item ->
+                        Card(Modifier.fillMaxWidth()) {
+                            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Column(Modifier.weight(1f)) {
+                                        Text(item.name, style = MaterialTheme.typography.titleMedium)
+                                        Text(if (item.kind == AutomationKind.EVENT) eventLabel(item.trigger.eventType) + " · " + (availableConnections.firstOrNull { it.id == item.trigger.connectionId }?.name ?: item.trigger.providerId) else scheduleDescription(item.schedule), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    }
+                                    Switch(item.enabled, { enabled ->
+                                        val updated = item.copy(enabled = enabled, updatedAtEpochMillis = System.currentTimeMillis())
+                                        repository.save(updated)
+                                        onAutomationChanged(updated.id, updated)
                                         refresh++
-                                    }
-                                )
-                            }
-                            Text(
-                                "${item.actions.size} اقدام  ·  " +
-                                    item.actions.joinToString { action ->
-                                        availableConnections.firstOrNull { it.id == action.connectionId }?.name ?: "اتصال حذف‌شده"
-                                    },
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            HorizontalDivider()
-                            Row(horizontalArrangement = Arrangement.End, modifier = Modifier.fillMaxWidth()) {
-                                TextButton(onClick = { resetEditor(item); showEditor = true }) { Text("ویرایش") }
-                                TextButton(onClick = { showDeleteId = item.id }) { Text("حذف") }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    if (showEditor) {
-        AlertDialog(
-            onDismissRequest = { showEditor = false },
-            title = { Text(if (editingId == null) "ساخت اتوماسیون" else "ویرایش اتوماسیون") },
-            text = {
-                Column(
-                    Modifier.fillMaxWidth().heightIn(max = 560.dp).verticalScroll(rememberScrollState()),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    OutlinedTextField(
-                        value = name,
-                        onValueChange = { name = it },
-                        modifier = Modifier.fillMaxWidth(),
-                        label = { Text("نام اتوماسیون") },
-                        placeholder = { Text("مثلاً پاسخ‌گویی پیام‌های بله") },
-                        singleLine = true
-                    )
-
-                    EditorSection("۱. چه اتفاقی بیفتد؟", "اتصال و رویدادی را انتخاب کن که شروع‌کننده اتوماسیون است.") {
-                        ConnectionPicker(
-                            label = "اتصال مبدأ",
-                            connections = availableConnections.filter { it.providerId in setOf("bale.bot", "telegram.bot", "email.smtp", "website.rest") },
-                            selectedId = triggerConnectionId,
-                            onSelect = { selected ->
-                                triggerConnectionId = selected
-                                val provider = availableConnections.firstOrNull { it.id == selected }?.providerId.orEmpty()
-                                eventType = eventTypesFor(provider).firstOrNull().orEmpty()
-                            }
-                        )
-                        if (triggerEvents.isNotEmpty()) {
-                            ChoicePicker(
-                                label = "نوع رویداد",
-                                options = triggerEvents,
-                                selected = eventType,
-                                onSelect = { eventType = it },
-                                optionLabel = ::eventLabel
-                            )
-                        } else {
-                            Text(
-                                "این اتصال در حال حاضر رویداد ورودی قابل استفاده در مُلازِم ندارد.",
-                                color = MaterialTheme.colorScheme.error,
-                                style = MaterialTheme.typography.bodySmall
-                            )
-                        }
-                    }
-
-                    EditorSection("۲. چه شرطی داشته باشد؟", "اختیاری؛ اگر شرطی نگذاری، هر رویداد انتخاب‌شده اجرا می‌شود.") {
-                        OutlinedTextField(
-                            value = conditionPath,
-                            onValueChange = { conditionPath = it },
-                            modifier = Modifier.fillMaxWidth(),
-                            label = { Text("مسیر فیلد (اختیاری)") },
-                            placeholder = { Text("مثلاً text یا chat.id یا from.username") },
-                            singleLine = true
-                        )
-                        if (conditionPath.isNotBlank()) {
-                            ChoicePicker(
-                                label = "نوع شرط",
-                                options = listOf("contains", "equals", "exists"),
-                                selected = conditionOperator,
-                                onSelect = { conditionOperator = it },
-                                optionLabel = { when (it) {
-                                    "contains" -> "شامل این عبارت باشد"
-                                    "equals" -> "برابر باشد با"
-                                    else -> "وجود داشته باشد"
-                                } }
-                            )
-                            if (conditionOperator != "exists") {
-                                OutlinedTextField(
-                                    value = conditionValue,
-                                    onValueChange = { conditionValue = it },
-                                    modifier = Modifier.fillMaxWidth(),
-                                    label = { Text("مقدار شرط") },
-                                    singleLine = true
-                                )
-                            }
-                        }
-                    }
-
-                    EditorSection("۳. چه کاری انجام شود؟", "می‌توانی چند اقدام پشت سر هم اضافه کنی.") {
-                        actionDrafts.forEachIndexed { index, draft ->
-                            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
-                                Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
-                                        Text("اقدام ${index + 1}", style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
-                                        if (actionDrafts.size > 1) {
-                                            TextButton(onClick = { actionDrafts.removeAt(index) }) { Text("حذف") }
-                                        }
-                                    }
-                                    ConnectionPicker(
-                                        label = "اتصال مقصد",
-                                        connections = availableConnections,
-                                        selectedId = draft.connectionId,
-                                        onSelect = { selected ->
-                                            val destination = availableConnections.firstOrNull { it.id == selected }
-                                            val updated = if (destination?.providerId == "bale.bot" || destination?.providerId == "telegram.bot") {
-                                                draft.copy(connectionId = selected, method = "sendMessage", body = "{{event.text}}")
-                                            } else {
-                                                draft.copy(connectionId = selected, method = destination?.method ?: "POST", body = destination?.bodyTemplate ?: "{}")
-                                            }
-                                            actionDrafts[index] = updated
-                                        }
-                                    )
-                                    val destination = availableConnections.firstOrNull { it.id == draft.connectionId }
-                                    val isBot = destination?.providerId == "bale.bot" || destination?.providerId == "telegram.bot"
-                                    if (!isBot) {
-                                        OutlinedTextField(
-                                            value = draft.method,
-                                            onValueChange = { actionDrafts[index] = draft.copy(method = it) },
-                                            modifier = Modifier.fillMaxWidth(),
-                                            label = { Text("متد درخواست") },
-                                            singleLine = true
-                                        )
-                                    }
-                                    OutlinedTextField(
-                                        value = draft.body,
-                                        onValueChange = { actionDrafts[index] = draft.copy(body = it) },
-                                        modifier = Modifier.fillMaxWidth(),
-                                        label = { Text(if (isBot) "متن پیام" else "بدنه درخواست JSON") },
-                                        placeholder = { Text(if (isBot) "متن پیام یا متغیرهایی مثل {{event.text}}" else """{"key":"value"}""") },
-                                        minLines = if (isBot) 2 else 3
-                                    )
+                                    })
+                                }
+                                Text(item.actions.size.toString() + " اقدام · " + item.actions.joinToString { a -> availableConnections.firstOrNull { it.id == a.connectionId }?.name ?: "اتصال حذف‌شده" }, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                HorizontalDivider()
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                                    TextButton(onClick = { openEditor(item.kind, item) }) { Text("ویرایش") }
+                                    TextButton(onClick = { deleteId = item.id }) { Text("حذف") }
                                 }
                             }
                         }
-                        OutlinedButton(
-                            onClick = {
-                                val first = availableConnections.firstOrNull()
-                                if (first != null) actionDrafts.add(defaultAction(first))
-                            },
-                            modifier = Modifier.fillMaxWidth()
-                        ) { Text("افزودن اقدام دیگر") }
-                        Text(
-                            "متغیرهای قابل استفاده: {{event.text}}، {{event.chat.id}}، {{event.from.username}}، {{event.id}}",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
                     }
-                    error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
                 }
-            },
-            confirmButton = {
-                Button(onClick = saveAutomation) { Text("ذخیره اتوماسیون") }
-            },
-            dismissButton = {
-                TextButton(onClick = { showEditor = false }) { Text("انصراف") }
             }
-        )
-    }
-
-    showDeleteId?.let { id ->
-        AlertDialog(
-            onDismissRequest = { showDeleteId = null },
-            title = { Text("حذف اتوماسیون؟") },
-            text = { Text("این اتوماسیون و تنظیمات آن حذف می‌شود.") },
-            confirmButton = {
-                TextButton(onClick = {
-                    repository.delete(id)
-                    showDeleteId = null
-                    refresh++
-                }) { Text("حذف") }
-            },
-            dismissButton = { TextButton(onClick = { showDeleteId = null }) { Text("انصراف") } }
-        )
-    }
-}
-
-@Composable
-private fun SummaryTile(label: String, value: String, modifier: Modifier = Modifier) {
-    Card(modifier) {
-        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(value, style = MaterialTheme.typography.titleLarge)
-            Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
-}
 
-@Composable
-private fun EditorSection(title: String, description: String, content: @Composable ColumnScope.() -> Unit) {
-    Card(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp), content = {
-            Text(title, style = MaterialTheme.typography.titleSmall)
-            Text(description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            content()
-        })
+    deleteId?.let { id ->
+        AlertDialog(
+            onDismissRequest = { deleteId = null },
+            title = { Text("حذف مُلازِم؟") },
+            text = { Text("این مُلازِم و تنظیمات آن حذف می‌شود.") },
+            confirmButton = { TextButton(onClick = {
+                repository.delete(id)
+                onAutomationChanged(id, null)
+                deleteId = null
+                refresh++
+            }) { Text("حذف") } },
+            dismissButton = { TextButton(onClick = { deleteId = null }) { Text("انصراف") } }
+        )
     }
 }
 
 @Composable
-private fun ConnectionPicker(
-    label: String,
-    connections: List<IntegrationConnection>,
-    selectedId: String,
-    onSelect: (String) -> Unit
-) {
+private fun Tile(label: String, value: String, modifier: Modifier = Modifier) {
+    Card(modifier) { Column(Modifier.padding(12.dp)) {
+        Text(value, style = MaterialTheme.typography.titleLarge)
+        Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    } }
+}
+
+@Composable
+private fun Section(title: String, description: String, content: @Composable ColumnScope.() -> Unit) {
+    Card(Modifier.fillMaxWidth()) { Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(title, style = MaterialTheme.typography.titleSmall)
+        Text(description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        content()
+    } }
+}
+
+@Composable
+private fun ConnectionPicker(label: String, connections: List<IntegrationConnection>, selectedId: String, onSelect: (String) -> Unit) {
     var expanded by remember { mutableStateOf(false) }
     val selected = connections.firstOrNull { it.id == selectedId }
     Box(Modifier.fillMaxWidth()) {
-        OutlinedButton(onClick = { expanded = true }, modifier = Modifier.fillMaxWidth(), enabled = connections.isNotEmpty()) {
-            Text(if (selected == null) label else "$label: ${selected.name}")
-        }
+        OutlinedButton(onClick = { expanded = true }, modifier = Modifier.fillMaxWidth(), enabled = connections.isNotEmpty()) { Text(if (selected == null) label else label + ": " + selected.name) }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            connections.forEach { connection ->
-                DropdownMenuItem(
-                    text = { Text("${connection.name} · ${providerLabel(connection.providerId)}") },
-                    onClick = { onSelect(connection.id); expanded = false }
-                )
-            }
+            connections.forEach { c -> DropdownMenuItem(text = { Text(c.name + " · " + providerLabel(c.providerId)) }, onClick = { onSelect(c.id); expanded = false }) }
         }
     }
 }
 
 @Composable
-private fun ChoicePicker(
-    label: String,
-    options: List<String>,
-    selected: String,
-    onSelect: (String) -> Unit,
-    optionLabel: (String) -> String = { it }
-) {
+private fun ChoicePicker(label: String, options: List<String>, selected: String, onSelect: (String) -> Unit, optionLabel: (String) -> String = { it }) {
     var expanded by remember { mutableStateOf(false) }
     Box(Modifier.fillMaxWidth()) {
-        OutlinedButton(onClick = { expanded = true }, modifier = Modifier.fillMaxWidth()) {
-            Text("$label: ${options.firstOrNull { it == selected }?.let(optionLabel) ?: label}")
-        }
+        OutlinedButton(onClick = { expanded = true }, modifier = Modifier.fillMaxWidth()) { Text(label + ": " + (options.firstOrNull { it == selected }?.let(optionLabel) ?: label)) }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            options.forEach { option ->
-                DropdownMenuItem(text = { Text(optionLabel(option)) }, onClick = { onSelect(option); expanded = false })
-            }
+            options.forEach { option -> DropdownMenuItem(text = { Text(optionLabel(option)) }, onClick = { onSelect(option); expanded = false }) }
         }
     }
 }
 
-private fun defaultAction(connection: IntegrationConnection) = if (connection.providerId in setOf("bale.bot", "telegram.bot")) {
-    ActionDraft(connectionId = connection.id, method = "sendMessage", body = "{{event.text}}")
-} else {
-    ActionDraft(connectionId = connection.id, method = connection.method.ifBlank { "POST" }, body = connection.bodyTemplate.ifBlank { "{}" })
-}
+private fun defaultAction(c: IntegrationConnection, kind: AutomationKind) =
+    if (c.providerId in setOf("bale.bot", "telegram.bot")) ActionDraft(connectionId = c.id, method = "sendMessage", body = if (kind == AutomationKind.EVENT) "{{event.text}}" else "گزارش زمان‌بندی‌شده")
+    else ActionDraft(connectionId = c.id, method = c.method.ifBlank { "POST" }, body = c.bodyTemplate.ifBlank { "{}" })
 
+private fun kindLabel(kind: AutomationKind) = if (kind == AutomationKind.EVENT) "غلام حلقه‌به‌گوش" else "کفتر کاکول‌به‌سر"
+private fun frequencyLabel(s: String) = when (s) { "HOURLY" -> "ساعتی"; "DAILY" -> "روزانه"; "WEEKLY" -> "هفتگی"; "MONTHLY" -> "ماهانه"; else -> s }
+private fun weekdayLabel(s: String) = when (s) { "1" -> "دوشنبه"; "2" -> "سه‌شنبه"; "3" -> "چهارشنبه"; "4" -> "پنج‌شنبه"; "5" -> "جمعه"; "6" -> "شنبه"; "7" -> "یکشنبه"; else -> s }
+private fun scheduleDescription(s: AutomationSchedule?): String {
+    if (s == null) return "زمان‌بندی تنظیم نشده"
+    val time = "%02d:%02d".format(s.hour, s.minute)
+    return when (s.frequency) {
+        ScheduleFrequency.HOURLY -> "هر ساعت، دقیقه " + s.minute
+        ScheduleFrequency.DAILY -> "هر روز ساعت " + time
+        ScheduleFrequency.WEEKLY -> "هر " + weekdayLabel(s.dayOfWeek.toString()) + " ساعت " + time
+        ScheduleFrequency.MONTHLY -> "روز " + s.dayOfMonth + " هر ماه ساعت " + time
+    }
+}
 private fun providerLabel(id: String) = when (id) {
-    "bale.bot" -> "بله"
-    "telegram.bot" -> "تلگرام"
-    "email.smtp" -> "ایمیل"
-    "website.rest" -> "سایت"
-    "custom.http" -> "REST سفارشی"
-    "sms.gateway" -> "پیامک"
-    "instagram.graph" -> "اینستاگرام"
-    "whatsapp.cloud" -> "واتساپ"
-    else -> id
+    "bale.bot" -> "بله"; "telegram.bot" -> "تلگرام"; "email.smtp" -> "ایمیل"; "website.rest" -> "سایت"
+    "custom.http" -> "REST سفارشی"; "sms.gateway" -> "پیامک"; "instagram.graph" -> "اینستاگرام"; "whatsapp.cloud" -> "واتساپ"; else -> id
 }
-
 private fun eventTypesFor(providerId: String): List<String> = when (providerId) {
-    "bale.bot", "telegram.bot" -> listOf(
-        "${providerId}.message",
-        "${providerId}.edited_message",
-        "${providerId}.channel_post",
-        "${providerId}.callback_query",
-        "${providerId}.pre_checkout_query"
-    )
+    "bale.bot", "telegram.bot" -> listOf(providerId + ".message", providerId + ".edited_message", providerId + ".channel_post", providerId + ".callback_query", providerId + ".pre_checkout_query")
     "email.smtp" -> listOf("email.message")
     "website.rest" -> listOf("website.event")
     else -> emptyList()
 }
-
 private fun eventLabel(type: String) = when {
     type == "email.message" -> "ایمیل جدید"
     type.endsWith(".message") -> "پیام جدید"
