@@ -61,7 +61,7 @@ fun MolazemScreen(
         if (source != null) {
             runCatching {
                 val filter = JSONObject(source.filterJson)
-                val conditions = filter.optJSONArray("$conditions")
+                val conditions = filter.optJSONArray("\\$conditions")
                 if (conditions != null && conditions.length() > 0) {
                     val first = conditions.getJSONObject(0)
                     conditionPath = first.optString("path")
@@ -341,7 +341,7 @@ fun MolazemScreen(
                                         }
                                     )
                                     val destination = availableConnections.firstOrNull { it.id == draft.connectionId }
-                                    val isBot = destination?.providerId in setOf("bale.bot", "telegram.bot")
+                                    val isBot = destination?.providerId == "bale.bot" || destination?.providerId == "telegram.bot"
                                     if (!isBot) {
                                         OutlinedTextField(
                                             value = draft.method,
