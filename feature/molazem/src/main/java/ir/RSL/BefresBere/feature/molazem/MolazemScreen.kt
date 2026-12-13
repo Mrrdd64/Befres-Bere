@@ -502,12 +502,12 @@ private fun eventTypesFor(providerId: String): List<String> = when (providerId) 
 }
 
 private fun eventLabel(type: String) = when {
+    type == "email.message" -> "ایمیل جدید"
     type.endsWith(".message") -> "پیام جدید"
     type.endsWith(".edited_message") -> "ویرایش پیام"
     type.endsWith(".channel_post") -> "پست جدید کانال"
     type.endsWith(".callback_query") -> "فشار دکمه شیشه‌ای"
     type.endsWith(".pre_checkout_query") -> "درخواست پیش‌پرداخت"
-    type == "email.message" -> "ایمیل جدید"
     type == "website.event" -> "رویداد سایت"
     else -> type
 }
