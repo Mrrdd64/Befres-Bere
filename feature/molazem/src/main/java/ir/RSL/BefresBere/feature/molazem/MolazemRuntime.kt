@@ -122,7 +122,7 @@ class DefaultAutomationEngine(private val repository: AutomationRepository) : Au
         if (raw.isBlank() || raw == "{}") return true
         return runCatching {
             val filter = JSONObject(raw)
-            val conditions = filter.optJSONArray("$conditions")
+            val conditions = filter.optJSONArray("\\$conditions")
             if (conditions != null) {
                 for (index in 0 until conditions.length()) {
                     val condition = conditions.getJSONObject(index)
